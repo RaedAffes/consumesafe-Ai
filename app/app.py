@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_PATH = BASE_DIR / "data" / "products.json"
@@ -300,6 +300,28 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
                 "checks_run": stats_snapshot()["checks_run"],
             }
         )
+
+    @app.get("/metrics")
+    def metrics():
+        stats = stats_snapshot()
+        body = "\n".join(
+            [
+                "# HELP consumesafe_products_indexed Number of products in the catalog.",
+                "# TYPE consumesafe_products_indexed gauge",
+                f"consumesafe_products_indexed {stats['products_indexed']}",
+                "# HELP consumesafe_alternatives_mapped Number of products with a local alternative.",
+                "# TYPE consumesafe_alternatives_mapped gauge",
+                f"consumesafe_alternatives_mapped {stats['alternatives_mapped']}",
+                "# HELP consumesafe_verified_sources Number of catalog sources with a URL.",
+                "# TYPE consumesafe_verified_sources gauge",
+                f"consumesafe_verified_sources {stats['verified_sources']}",
+                "# HELP consumesafe_checks_total Product searches served by this process.",
+                "# TYPE consumesafe_checks_total counter",
+                f"consumesafe_checks_total {stats['checks_run']}",
+                "",
+            ]
+        )
+        return Response(body, mimetype="text/plain; version=0.0.4; charset=utf-8")
 
     @app.errorhandler(404)
     def not_found(_error):

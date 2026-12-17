@@ -85,6 +85,12 @@ networkPolicy:
   dnsPodLabels:
     k8s-app: kube-dns
 
+serviceMonitor:
+  enabled: true
+  interval: 60s
+  additionalLabels:
+    release: monitoring
+
 nodeSelector: {}
 tolerations: []
 affinity: {}

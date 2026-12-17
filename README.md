@@ -12,24 +12,22 @@ and local automation that runs on an 8–16 GB laptop.
 
 ![Product suggestions for a short search query](docs/screenshots/consumesafe-search-recommendations.png)
 
-The app and Kubernetes demo run locally with open-source tools. K8sGPT sends
-cluster diagnostics to Ollama Cloud when its local-only `OLLAMA_CLOUD_API_KEY`
-is configured. GitHub Actions PR triage has a separate optional credential and
-never receives the local K8sGPT key. The web app's search and recommendations
-use the local catalog and do not receive an AI key. There is no Node.js build
-step.
+The app and Kubernetes demo use open-source tools. K8sGPT and GitHub Actions PR
+triage each run a local Ollama model in their respective environments. The web
+app uses its local catalog and does not send data to an LLM. There is no
+Node.js build step.
 
 ## What is in the box
 
 | Area | What you get |
 | --- | --- |
-| App (`app/`) | Flask, vanilla HTML/CSS/JS, local JSON catalog (28 products, 20 mapped Tunisian alternatives), `/api/search`, `/api/suggestions`, `/health`, pytest tests, multi-stage distroless non-root Dockerfile |
+| App (`app/`) | Flask, vanilla HTML/CSS/JS, local JSON catalog, `/api/search`, `/api/suggestions`, `/health`, Prometheus `/metrics`, pytest tests, multi-stage distroless non-root Dockerfile |
 | CI/CD (`.github/workflows/devsecops.yml`) | Gitleaks, Semgrep, OWASP Dependency-Check, Docker build, Trivy, Syft, Cosign, GHCR push |
-| AI PR triage (`.github/workflows/ai-pr-triage.yml`) | Downloads scan SARIF after CI completes, sends scanner metadata to Ollama Cloud, and comments on the PR |
-| Helm chart (`charts/consumesafe/`) | Deployment, Service, ServiceAccount, catalog ConfigMap, liveness/readiness probes, strict security context, low requests/limits, default-deny NetworkPolicy |
-| Cluster hardening (`k8s/security/`) | Kyverno policies for privileged pods and Cosign signatures; K8sGPT + Ollama Cloud and optional in-cluster Operator guide |
-| Local automation (`scripts/`) | `setup-local.sh`, `teardown-local.sh`, `ai_pr_triage.py` |
-| Monitoring (`k8s/monitoring/`) | Low-resource values for kube-prometheus-stack |
+| AI PR triage (`.github/workflows/ai-pr-triage.yml`) | Downloads scan SARIF after CI completes, runs a local Ollama model on the Actions runner, and comments on the PR |
+| Helm chart (`charts/consumesafe/`) | Deployment, Service, ServiceAccount, catalog ConfigMap, probes, strict security context, default-deny NetworkPolicy, Prometheus ServiceMonitor |
+| Cluster hardening (`k8s/security/`) | Kyverno policies for privileged pods and Cosign signatures; K8sGPT with local Ollama and Kubescape NSA/CIS scans |
+| Local automation (`scripts/`) | `setup-local.sh`, `watch-k8sgpt.sh`, `teardown-local.sh`, `ai_pr_triage.py` |
+| Monitoring (`k8s/monitoring/`) | Low-resource Prometheus/Grafana stack values and a provisioned ConsumeSafe application dashboard |
 
 ## Architecture
 
@@ -55,10 +53,10 @@ flowchart LR
   subgraph ai_actions["GitHub Actions - ai-pr-triage.yml"]
     direction TB
     triage["ai_pr_triage.py<br/>SARIF summarizer"]
-    ollama_cloud["Ollama Cloud API<br/>separate Actions secret"]
+    ollama_cloud["Local Ollama<br/>Actions runner"]
     comment["Pull request comment"]
 
-    ollama_cloud -.->|authenticated chat API| triage
+    ollama_cloud -.->|localhost chat API| triage
     triage --> comment
   end
 
@@ -81,10 +79,10 @@ flowchart LR
     obs -.->|scrape| app
   end
 
-  k8sgpt["K8sGPT CLI<br/>WSL host"]
-  ollama_k8sgpt["Ollama Cloud API<br/>local K8sGPT key"]
+  k8sgpt["K8sGPT CLI<br/>Codespace host"]
+  ollama_k8sgpt["Local Ollama API<br/>Codespace"]
   k8sgpt -->|analyze cluster| k3d
-  k8sgpt -->|HTTPS| ollama_k8sgpt
+  k8sgpt -->|localhost API| ollama_k8sgpt
 ```
 
 On a pull request, the image is built and scanned but not pushed or signed. On a
@@ -96,7 +94,7 @@ signed by digest only after the Trivy and Syft steps pass.
 ```text
 .
 ├── .github/workflows/devsecops.yml     # Security CI and image pipeline
-├── .github/workflows/ai-pr-triage.yml  # Ollama Cloud PR triage
+├── .github/workflows/ai-pr-triage.yml  # Local Ollama PR triage
 ├── app/                                # ConsumeSafe Flask application
 │   ├── app.py
 │   ├── data/products.json              # Single source of truth for the catalog
@@ -115,10 +113,14 @@ signed by digest only after the Trivy and Syft steps pass.
 │   └── values.yaml
 ├── k8s/
 │   ├── security/kyverno-policies.yaml  # Privileged pods + Cosign verification
-│   ├── security/k8sgpt-config.md       # CLI setup + optional Operator CR
-│   └── monitoring/values-local.yaml    # Minimal kube-prometheus-stack values
+│   ├── security/k8sgpt-config.md       # Local Ollama CLI setup and watcher
+│   └── monitoring/
+│       ├── values-local.yaml           # Minimal kube-prometheus-stack values
+│       └── grafana-dashboards/         # Provisioned ConsumeSafe Grafana dashboard
+├── docs/screenshots/                   # App demo and Kubernetes verification captures
 ├── scripts/
 │   ├── setup-local.sh
+│   ├── watch-k8sgpt.sh
 │   ├── teardown-local.sh
 │   └── ai_pr_triage.py
 ├── README.md
@@ -186,6 +188,7 @@ Useful curl checks:
 curl -s "http://127.0.0.1:8080/api/search?q=carrefour"
 curl -s "http://127.0.0.1:8080/api/search?q=boga"
 curl -s "http://127.0.0.1:8080/health"
+curl -s http://127.0.0.1:8080/metrics
 ```
 
 ## Local Kubernetes demo
@@ -198,11 +201,13 @@ curl -s "http://127.0.0.1:8080/health"
   zero agents, disables Traefik, and uses low resource limits. Alertmanager is
   disabled in the monitoring profile.
 - **Tools on PATH:** `docker` (running), `kubectl`, `helm`, `k3d`, `python3`, and
-  `curl`. `kubescape` and `k8sgpt` CLIs are downloaded to your home directory by
-  the setup script if they are missing.
-- **AI diagnostics:** Ollama Cloud is optional. No local Ollama daemon or model
-  is installed or started. Set `OLLAMA_CLOUD_API_KEY` in the WSL shell to enable
-  K8sGPT analysis; otherwise setup logs a warning and continues without it.
+  `curl`. The setup script downloads K8sGPT if it is missing. Kubescape is
+  installed only when full framework scans are enabled.
+- **AI diagnostics:** Install Ollama in the Codespace, start its local service,
+  and pull `llama3.2:3b` before running K8sGPT. The rest of the demo works
+  without AI.
+- **Fast setup:** K8sGPT analyzes only app workloads by default. Full Kubescape
+  framework scans are opt-in with `RUN_KUBESCAPE_SCANS=true`.
 
 Install hints:
 
@@ -213,27 +218,35 @@ curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
 # kubectl: https://kubernetes.io/docs/tasks/tools/
 ```
 
-### One-command setup (without cloud AI)
+### Start local Ollama in the Codespace
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama serve
+```
+
+Keep `ollama serve` running. In another terminal, pull the model and verify the
+local API:
+
+```bash
+ollama pull llama3.2:3b
+curl -s http://127.0.0.1:11434/api/tags
+```
+
+The terminal capture below shows the local Ollama server listening on loopback.
+Keep this terminal open while using K8sGPT.
+
+![Local Ollama server running in the terminal](docs/screenshots/ollama-local.png)
+
+Then run the local Kubernetes setup:
 
 ```bash
 ./scripts/setup-local.sh
 ```
 
-To enable cloud-backed K8sGPT diagnostics, use this instead of the command
-above. Enter the key without putting it in shell history:
-
-```bash
-read -rsp 'Ollama Cloud key for K8sGPT: ' OLLAMA_CLOUD_API_KEY
-printf '\n'
-export OLLAMA_CLOUD_API_KEY
-./scripts/setup-local.sh
-unset OLLAMA_CLOUD_API_KEY
-```
-
-The script writes K8sGPT's credential to
-`~/.config/k8sgpt/consumesafe.yaml` with owner-only permissions. It does not
-place the key in the repository, GitHub Actions, or the ConsumeSafe web
-container.
+K8sGPT uses the Codespace's loopback Ollama API. The PR-triage workflow
+independently installs Ollama on its ephemeral GitHub Actions runner and pulls
+the configured model; it does not need an API key either.
 
 The script performs these steps in order:
 
@@ -245,31 +258,39 @@ The script performs these steps in order:
    The signature policy is applied only when `k8s/security/cosign.pub` contains
    your public key; otherwise the script applies only the privileged-pod policy
    and prints a warning. See [Enable the signature policy](#enable-the-signature-policy).
-5. Deploys the Helm chart into namespace `consumesafe`. This also applies the
-   NetworkPolicy and the read-only catalog ConfigMap.
-6. Runs K8sGPT with the OpenAI-compatible Ollama Cloud endpoint when
-   `OLLAMA_CLOUD_API_KEY` is set; otherwise it explicitly skips AI analysis.
-   Output is saved to `reports/k8sgpt-analyze.txt`.
+5. Installs Prometheus and Grafana with the local profile (optional Grafana
+   plugin preinstalls are disabled to avoid external startup downloads), then
+   deploys the ConsumeSafe Grafana dashboard and Helm chart with its `/metrics`
+   ServiceMonitor, NetworkPolicy, and read-only catalog ConfigMap.
+6. Runs a focused K8sGPT analysis of Pods, Deployments, Services, and
+   NetworkPolicies in the app namespace. It uses local Ollama when the service
+   and model are available, reports per-analyzer timings, and saves output to
+   `reports/k8sgpt-analyze.txt`.
 7. Installs Falco in a lightweight profile (`falcosidekick` disabled, low
    requests/limits, modern eBPF driver in namespace `falco`).
-8. Installs Prometheus and Grafana with `k8s/monitoring/values-local.yaml` in
-   namespace `monitoring`.
-9. Installs the Kubescape CLI if needed and runs the NSA-CISA and CIS framework
-   scans, saving reports under `reports/`.
+8. Skips the slower Kubescape NSA-CISA and CIS framework scans by default. To
+   include them during setup, run `RUN_KUBESCAPE_SCANS=true ./scripts/setup-local.sh`;
+   reports are saved under `reports/`.
+
+The default diagnostics focus only on the ConsumeSafe namespace to keep the
+local demo responsive. For a broader manual K8sGPT scan, use the commands in
+[K8sGPT + local Ollama](k8s/security/k8sgpt-config.md). Kubescape remains
+available for full posture scans when needed.
 
 Runtime notes:
 
-- The first run pulls many images, so it can take 15–30 minutes. No local model
-  is downloaded.
-- K8sGPT sends cluster diagnostic data to Ollama Cloud. Do not enable it for
-  clusters whose metadata cannot leave your machine.
+- The first run pulls many images, so it can take 15–30 minutes.
+- K8sGPT sends cluster diagnostic data to the local Ollama service by default.
+  Keep the service bound to loopback unless you intentionally configure another
+  endpoint.
 - Falco needs eBPF support from the kernel. On some Docker Desktop or WSL2
   kernels it may not become ready. The script warns and continues so the web
   demo still works. Try `FALCO_DRIVER=modern_ebpf ./scripts/setup-local.sh` (the
   default) or run on a native Linux host.
 - Override defaults with environment variables: `CLUSTER_NAME`, `APP_IMAGE`,
   `K8SGPT_MODEL`, `K8SGPT_BASE_URL`, `K8SGPT_CONFIG_PATH`,
-  `KYVERNO_CHART_VERSION`, `K8SGPT_VERSION`, `FALCO_DRIVER`.
+  `OLLAMA_HOST`, `KYVERNO_CHART_VERSION`, `PROMETHEUS_CHART_VERSION`,
+  `K8SGPT_VERSION`, `FALCO_DRIVER`, and `RUN_KUBESCAPE_SCANS`.
 
 ### Open the demo
 
@@ -279,7 +300,10 @@ In one terminal:
 kubectl -n consumesafe port-forward svc/consumesafe 8080:80
 ```
 
-Then open <http://127.0.0.1:8080>.
+Leave the command running. It forwards local port `8080` to the app's Kubernetes
+Service on port `80`. Open <http://127.0.0.1:8080> in a browser.
+
+![ConsumeSafe service port-forward running](docs/screenshots/port-forward-app.png)
 
 Grafana and Prometheus, in separate terminals:
 
@@ -288,38 +312,249 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 # open http://127.0.0.1:3000 (user: admin, password from above)
 
-kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090
+kubectl -n monitoring port-forward svc/monitoring-prometheus 9090:9090
 # open http://127.0.0.1:9090
+```
+
+Leave each port-forward running in its own terminal. Prometheus exposes its
+query UI on port `9090`; Grafana uses port `3000`.
+
+![Prometheus service port-forward running](docs/screenshots/port-forward-prometheus.png)
+
+The `ConsumeSafe Application` dashboard is provisioned automatically from
+[`k8s/monitoring/grafana-dashboards/consumesafe.json`](k8s/monitoring/grafana-dashboards/consumesafe.json)
+by `scripts/setup-local.sh`. In Grafana, open **Dashboards** →
+**ConsumeSafe Application**. Its default time range is the last 15 minutes and
+it refreshes every 10 seconds.
+
+The dashboard is intentionally limited to runtime and security posture:
+ConsumeSafe pod status and restarts, OOM events, CPU and memory usage versus
+limits, CPU throttling, configured NetworkPolicies, node and ready-pod health,
+and Prometheus target status. Catalog and product-search metrics have been
+removed. Kyverno policy results and Falco events are not included because they
+are not currently exposed as Prometheus metrics in this cluster; inspect
+Kyverno policy reports and Falco logs for those details.
+
+#### Dashboard screenshots
+
+The screenshots show the workload/runtime panels and the cluster/security
+controls. Values are from the captured moment; the screenshots use a manually
+selected **Last 6 hours** range, while the saved dashboard default remains
+**Last 15 minutes** with 10-second refresh.
+
+![ConsumeSafe dashboard workload and runtime health](docs/screenshots/consumesafe-dashboard-runtime-health.png)
+
+![ConsumeSafe dashboard cluster controls and Prometheus scrape health](docs/screenshots/consumesafe-dashboard-cluster-scrape-health.png)
+
+To apply or refresh the dashboard ConfigMap without rerunning the setup:
+
+```bash
+kubectl create configmap consumesafe-grafana-dashboard \
+  --namespace monitoring \
+  --from-file=consumesafe-dashboard.json=k8s/monitoring/grafana-dashboards/consumesafe.json \
+  --dry-run=client -o yaml |
+  kubectl label --local -f - grafana_dashboard=1 -o yaml |
+  kubectl apply -f -
 ```
 
 ### Verify the stack
 
+Run each command in its own terminal and capture the output for your own
+environment. Add the screenshots under the matching step after the checks pass.
+
+#### A. Confirm the cluster and app rollout
+
+Check that `kubectl` is pointed at the intended k3d cluster:
+
 ```bash
-# Workloads and policies
-kubectl get pods,service,networkpolicy -n consumesafe
-kubectl get clusterpolicy
-kubectl get pods -n kyverno
-kubectl get pods -n falco
-kubectl get pods -n monitoring
-
-# Rollout and probes
-kubectl rollout status deployment/consumesafe -n consumesafe
-kubectl describe pod -n consumesafe -l app.kubernetes.io/name=consumesafe
-
-# App health through port-forward
-curl -s http://127.0.0.1:8080/health
-
-# Kyverno policy reports (after workloads are admitted)
-kubectl get policyreport,clusterpolicyreport -A
-
-# Falco runtime events
-kubectl -n falco logs ds/falco --tail=40
-
-# K8sGPT and Kubescape reports from setup
-sed -n '1,120p' reports/k8sgpt-analyze.txt
-sed -n '1,120p' reports/kubescape-nsa.txt
-sed -n '1,80p' reports/kubescape-cis.txt
+kubectl config current-context
 ```
+
+![Active Kubernetes context](docs/screenshots/01-cluster-context.png)
+
+Confirm the app pod is ready and its Service and NetworkPolicy exist:
+
+```bash
+kubectl get pods,services,networkpolicies -n consumesafe
+```
+
+`READY 1/1` and `STATUS Running` indicate the app is available. `RESTARTS`
+records past container restarts; if that number keeps increasing, inspect the
+pod with `kubectl describe pod -n consumesafe -l app.kubernetes.io/name=consumesafe`.
+
+![ConsumeSafe pod, Service, and NetworkPolicy](docs/screenshots/02-app-rollout.png)
+
+#### B. Check the deployed container security context
+
+Verify that Kubernetes runs the application as a non-root user, prevents
+privilege escalation, drops Linux capabilities, and applies the default seccomp
+profile:
+
+```bash
+kubectl get deployment consumesafe -n consumesafe -o jsonpath='runAsNonRoot={.spec.template.spec.securityContext.runAsNonRoot} runAsUser={.spec.template.spec.securityContext.runAsUser} readOnlyRootFilesystem={.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem} allowPrivilegeEscalation={.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation} capabilitiesDrop={.spec.template.spec.containers[0].securityContext.capabilities.drop} seccomp={.spec.template.spec.securityContext.seccompProfile.type}{"\n"}'
+```
+
+Expected values include `runAsNonRoot=true`, `runAsUser=65532`,
+`readOnlyRootFilesystem=true`, and `allowPrivilegeEscalation=false`.
+
+![ConsumeSafe deployment security settings](docs/screenshots/03-container-hardening.png)
+
+#### C. Build and inspect the distroless image
+
+Build the local app image, then check the runtime user and entrypoint:
+
+```bash
+docker build --quiet --tag consumesafe:verification ./app
+```
+
+```bash
+docker image inspect consumesafe:verification --format 'Image={{index .RepoTags 0}} User={{.Config.User}} Entrypoint={{json .Config.Entrypoint}} Cmd={{json .Config.Cmd}}'
+```
+
+The image inspection should show `User=nonroot:nonroot`. This local build check
+is separate from the CI Trivy scan, Syft SBOM generation, and Cosign signing
+described in the [CI/CD pipeline](#cicd-pipeline). The local `consumesafe:verification`
+image is not signed.
+
+![Distroless image build and non-root runtime inspection](docs/screenshots/04-distroless-image.png)
+
+An additional local Trivy/Syft run is shown below. At capture time, Trivy
+reported **48 HIGH and 0 CRITICAL vulnerabilities** for
+`consumesafe:verification`; this is not a clean scan. Review and address the
+findings before describing the image as vulnerability-free. The terminal also
+shows the chained Syft SPDX JSON SBOM command.
+
+![Trivy image scan findings and Syft SBOM command](docs/screenshots/trivy-syft-verification-image.png)
+
+#### D. Check the app endpoints
+
+Check the health endpoint and verify a sample search returns a local
+alternative:
+
+```bash
+curl -fsS http://127.0.0.1:8080/health
+```
+
+```bash
+curl -fsS 'http://127.0.0.1:8080/api/search?q=carrefour' | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d["results"][0]; print(r["name"], r["status"], "alternative:", r["alternative"]["name"])'
+```
+
+```bash
+curl -fsS http://127.0.0.1:8080/metrics | grep -E '^# (HELP|TYPE) consumesafe_' | head -n 8
+```
+
+Health should report `status: ok`. The search example should return Carrefour
+and its mapped Tunisian alternative. The metrics endpoint should print
+ConsumeSafe metric names.
+
+![Health, search, and metrics endpoint checks](docs/screenshots/05-app-endpoints.png)
+
+#### E. Confirm Prometheus is scraping ConsumeSafe
+
+After starting the Prometheus port-forward above, query its active scrape
+targets:
+
+```bash
+curl -fsS 'http://127.0.0.1:9090/api/v1/targets?state=active' | python3 -c 'import json,sys; data=json.load(sys.stdin); targets=[t for t in data["data"]["activeTargets"] if t.get("labels",{}).get("job")=="consumesafe"]; print(json.dumps([{"job": t["labels"].get("job"), "health": t["health"], "scrapeUrl": t["scrapeUrl"], "lastError": t.get("lastError", "")} for t in targets], indent=2)); sys.exit(0 if targets and all(t["health"] == "up" for t in targets) else 1)'
+```
+
+The ConsumeSafe target should report `health: up`.
+
+![Prometheus reports the ConsumeSafe target as up](docs/screenshots/06-prometheus-target.png)
+
+#### F. Inspect network isolation
+
+Inspect the app's NetworkPolicy. It selects only ConsumeSafe pods, allows
+application traffic on TCP `8080`, and permits DNS egress to cluster DNS:
+
+```bash
+kubectl describe networkpolicy consumesafe-default-deny -n consumesafe
+```
+
+![ConsumeSafe NetworkPolicy ingress and egress rules](docs/screenshots/07-network-policy.png)
+
+#### G. Check Kyverno policy and admission behavior
+
+Check that the privileged-pod policy is ready and that the admitted app
+resources have policy reports:
+
+```bash
+kubectl get clusterpolicy
+```
+
+```bash
+kubectl get policyreport -n consumesafe
+```
+
+The policy should show `READY=True`; the app reports should show passing
+results.
+
+![Kyverno policy readiness and app policy reports](docs/screenshots/08-kyverno-policy.png)
+
+#### H. Verify Falco is running
+
+Check the Helm release and Falco pods:
+
+```bash
+helm list -n falco
+```
+
+```bash
+kubectl get pods -n falco
+```
+
+The release should be `deployed` and the Falco pods should be ready. Falco
+monitors runtime activity; review recent events with
+`kubectl -n falco logs ds/falco --tail=40`.
+
+![Falco Helm release and pod status](docs/screenshots/09-falco-runtime.png)
+
+The smoke-test capture shows a temporary pod being created, run, and deleted.
+It does not show a matching Falco alert, so it documents the test workload
+lifecycle but does not by itself prove that Falco detected an event.
+
+![Falco runtime smoke-test workload](docs/screenshots/falco-runtime-smoke-test.png)
+
+#### I. Run the focused AI-assisted cluster check
+
+Run K8sGPT against the app namespace only. The analyzer filter keeps this
+routine check smaller than a full-cluster scan:
+
+```bash
+k8sgpt --config "$HOME/.config/k8sgpt/consumesafe.yaml" analyze --explain --filter=Pod,Deployment,Service,NetworkPolicy --namespace consumesafe --with-stat
+```
+
+Review the analyzer timings and findings. `No problems detected` means these
+selected analyzers found no issues in the selected namespace; it is not a
+replacement for the full Kubescape posture scans.
+
+![Focused K8sGPT analysis and analyzer timings](docs/screenshots/10-k8sgpt-analysis.png)
+
+The watcher capture shows repeated analyzer timings. Its output identifies the
+AI provider as `openai`, so this screenshot demonstrates watcher execution and
+timings, not use of the local Ollama backend.
+
+![K8sGPT watcher output and analyzer timings](docs/screenshots/k8sgpt-watcher-timings.png)
+
+K8sGPT may also print a Kubernetes 1.33+ deprecation warning for the legacy
+Endpoints API. It is informational; check the analysis result and exit status.
+
+#### J. Run application and chart checks
+
+Run the unit tests and validate the Helm chart:
+
+```bash
+.venv/bin/python -m pytest app/tests -q
+```
+
+```bash
+helm lint charts/consumesafe
+```
+
+All tests should pass and Helm should report no chart failures. The optional
+chart icon recommendation is informational.
+
+![Pytest and Helm chart validation](docs/screenshots/11-tests-and-helm.png)
 
 Expected hardening in the rendered pod:
 
@@ -331,19 +566,63 @@ Expected hardening in the rendered pod:
 - NetworkPolicy allows only TCP `8080` ingress and DNS (UDP/TCP `53`) egress to
   `kube-dns` in `kube-system`.
 
-### Test the Kyverno privileged-pod policy
+#### K. Safely test the Kyverno privileged-pod policy
 
 This command must be rejected by the `consumesafe-disallow-privileged-pods`
-policy:
+policy. Server-side dry run verifies admission without creating a pod:
 
 ```bash
-kubectl run privileged-demo \
-  --image=busybox:1.36 \
-  --restart=Never \
-  --overrides='{"spec":{"containers":[{"name":"privileged-demo","image":"busybox:1.36","command":["sleep","60"],"securityContext":{"privileged":true}}]}}'
+kubectl apply --dry-run=server -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: consumesafe-privileged-policy-test
+spec:
+  containers:
+    - name: test
+      image: busybox:1.36
+      command: ["sleep", "1"]
+      securityContext:
+        privileged: true
+YAML
 ```
 
-Expected result: `Error from server: admission webhook "validate.kyverno.svc-fail" denied the request` with the policy message. Nothing is created. Use a label to clean up only if your cluster uses a different Kyverno configuration: `kubectl delete pod privileged-demo --ignore-not-found`.
+Expected result: the admission webhook denies the Pod with the
+`consumesafe-disallow-privileged-pods` policy message. Nothing is created.
+
+![Kyverno denies a privileged pod during server-side dry run](docs/screenshots/12-kyverno-denial.png)
+
+### Additional scan and diagnostic captures
+
+#### Kubescape NSA/CISA and CIS scan output
+
+The NSA/CISA scan reports findings, but the capture also shows incomplete
+coverage: 24 of 26 controls were evaluated, with missing cluster/host data.
+Treat the results as a partial scan, not a complete compliance assessment.
+
+![Kubescape NSA/CISA summary](docs/screenshots/kubescape-nsa-summary.png)
+
+The detailed output lists findings by severity and explains the coverage
+limitations.
+
+![Kubescape NSA/CISA coverage warning and findings](docs/screenshots/kubescape-nsa-coverage-and-findings.png)
+
+The CIS screenshot records an unsuccessful framework invocation:
+`cis-v1.23-t1.0.1` was not found by the installed Kubescape CLI. It is evidence
+of the failed command, not a completed CIS scan. Use `kubescape list frameworks`
+to select a framework supported by the installed version before rerunning it.
+
+![Kubescape CIS framework lookup error](docs/screenshots/kubescape-cis-framework-error.png)
+
+#### Pod event diagnostics
+
+This historical `kubectl describe` capture includes previous readiness and
+liveness probe failures and a catalog ConfigMap mount warning, followed by
+later container start events. It is diagnostic evidence, not proof of the
+current pod state; check the live rollout and recent events before drawing a
+current health conclusion.
+
+![ConsumeSafe pod lifecycle and warning events](docs/screenshots/pod-events-diagnostic.png)
 
 ### Enable the signature policy
 
@@ -415,11 +694,12 @@ Triggers: `push` to `main`, `pull_request` to `main`, and `workflow_dispatch`.
 
 | Job or workflow | Tools | Gate behavior |
 | --- | --- | --- |
+| `tests` | pytest | Runs the application and AI-triage unit tests |
 | `secret-scan` | Gitleaks 8.24.3 | Fails on any detected secret in git history; secrets are redacted in logs |
 | `sast` | Semgrep (`p/python`, `p/secrets`) | Emits `semgrep.sarif`; fails on ERROR-level findings (Semgrep's highest severity) |
 | `sca` | OWASP Dependency-Check 12.1.0 (Docker) | Emits SARIF and HTML; fails at CVSS ≥ 9 |
 | `container` | Docker, Trivy, Syft, Cosign, GHCR | Trivy SARIF for HIGH/CRITICAL; gate fails on CRITICAL; Syft creates an SPDX JSON SBOM; on approved `main` builds the image is pushed and signed by digest |
-| `ai-pr-triage.yml` | `scripts/ai_pr_triage.py` + Ollama Cloud | Runs after `devsecops.yml` completes for a PR, even if a security gate failed, then posts a PR comment |
+| `ai-pr-triage.yml` | `scripts/ai_pr_triage.py` + local Ollama | Runs after `devsecops.yml` completes for a PR, even if a security gate failed, then posts a PR comment |
 
 Why triage still runs when Semgrep fails: the scanner uploads its SARIF before a
 final gate step fails the security workflow. The separate triage workflow starts
@@ -429,6 +709,9 @@ comment. Security gates remain authoritative and still block a merge.
 Artifacts kept for 14 days: `semgrep-sarif`, `trivy-sarif`, `syft-sbom`,
 `dependency-check-reports`, and `ai-triage-comment`.
 
+The app exposes catalog/search counters at `/metrics`. After the monitoring
+stack is installed, the Helm chart registers a `ServiceMonitor` for Prometheus.
+
 ### AI PR triage
 
 `scripts/ai_pr_triage.py` uses only the Python standard library:
@@ -436,71 +719,39 @@ Artifacts kept for 14 days: `semgrep-sarif`, `trivy-sarif`, `syft-sbom`,
 1. Reads `semgrep.sarif` and `trivy.sarif` (a missing or invalid file is
    reported in the comment; the other report is still used).
 2. Normalizes severities and selects up to 20 highest-priority findings.
-3. Sends only scanner metadata and messages (no source code) to
-   `POST ${OLLAMA_HOST}/api/chat` with a Bearer token from `OLLAMA_API_KEY` and
-   the model in `OLLAMA_MODEL`. In CI, this is Ollama Cloud.
+3. Sends only scanner metadata and messages (no source code) to the local
+   Ollama API on the GitHub Actions runner, using the model in `OLLAMA_MODEL`.
 4. Asks for four Markdown sections: what matters most, finding-by-finding
    triage, a false-positive watchlist, and next steps.
 5. Writes `triage-comment.md`, which the workflow posts with
    `gh pr comment` using the automatic `GITHUB_TOKEN`.
 
 The comment always starts with a deterministic scan summary table, followed by
-the model's assessment. If Ollama Cloud is unavailable, the comment explains
+the model's assessment. If local Ollama is unavailable, the comment explains
 the failure and the scan summary remains usable. The AI workflow checks out the
 trusted default branch rather than executing the PR's version of the triage
-script before it uses the API key.
+script before processing the PR artifacts.
 
-#### Optional Ollama Cloud setup for GitHub Actions
+#### Local Ollama setup for GitHub Actions
 
-Only if you want AI-generated PR triage, add a dedicated `OLLAMA_API_KEY` under
-**Settings → Secrets and variables → Actions → Secrets**. Never reuse the
-local `OLLAMA_CLOUD_API_KEY` or put a key in the repository or a workflow
-variable.
-
-Set these under **Settings → Secrets and variables → Actions → Variables** if
-you want to override the defaults:
-
-| Variable | Default | Use |
-| --- | --- | --- |
-| `OLLAMA_HOST` | `https://ollama.com` | Ollama Cloud API base URL |
-| `OLLAMA_MODEL` | `gpt-oss:20b-cloud` | A model available to your Ollama Cloud account |
-
-GitHub Actions calls Ollama Cloud directly; it does not install Ollama or pull
-a model on the runner. Its `OLLAMA_API_KEY` secret is independent of the local
-WSL-only `OLLAMA_CLOUD_API_KEY` used by K8sGPT. Never copy the local key into
-GitHub Actions. Ollama lists available cloud models in its
-[cloud-model guide](https://ollama.com/blog/cloud-models).
-
-Add the API key with GitHub CLI (it prompts for the secret):
-
-```bash
-gh secret set OLLAMA_API_KEY
-```
-
-Set a spend limit for the cloud API, and remember that scanner metadata leaves
-the GitHub runner when sent for triage. The workflow runs from the trusted
-default branch after the security workflow finishes; it does not expose the API
-key to PR code.
+The workflow installs Ollama on the ephemeral runner, pulls `llama3.2:3b`, and
+calls the loopback API. It requires no LLM API key and does not send scanner
+metadata to a hosted model provider. Override the model with the repository
+variable `OLLAMA_MODEL`.
 
 ### Test the PR triage
 
-**Option 1 — test on a real pull request.** Create a branch and add one
-deliberately unsafe file. This triggers Semgrep ERROR-level findings and makes
-the SAST gate fail, which is expected:
+**Option 1 — test on a real pull request.** Create a disposable branch with a
+test-only Semgrep finding. A constant-only `eval("1 + 1")` is a simple example;
+confirm the configured Python rule reports it before relying on it for the demo:
 
 ```bash
 git switch -c test/ai-triage
-cat > app/unsafe_demo.py <<'EOF'
-import os
-import subprocess
-
-
-def run_command(command: str) -> None:
-    os.system(command)
-    subprocess.run(command, shell=True, check=False)
+cat > app/triage_demo.py <<'EOF'
+demo_value = eval("1 + 1")
 EOF
-git add app/unsafe_demo.py
-git commit -m "test: trigger SAST findings for AI triage"
+git add app/triage_demo.py
+git commit -m "test: trigger SAST triage demo"
 git push -u origin test/ai-triage
 gh pr create --base main --head test/ai-triage --title "Test AI security triage" --body "Temporary PR to test the Ollama triage comment."
 ```
@@ -512,8 +763,8 @@ Wait for the run. The `sast` job fails, the container job still builds, and
 gh pr view --web
 ```
 
-Then delete the file and push again. The PR should pass once the deliberate
-findings are gone. Do not merge the unsafe file.
+Close the demo PR and delete its branch after capturing the comment. Do not
+merge the demo file.
 
 **Option 2 — run the script locally with real SARIF files.** Download the
 artifacts from any workflow run where the scans executed:
@@ -523,18 +774,14 @@ mkdir -p reports
 gh run list --workflow devsecops.yml --limit 5
 gh run download <run-id> -n semgrep-sarif -D reports
 gh run download <run-id> -n trivy-sarif -D reports
-# For this optional local PR-triage test, use a separate key, not the K8sGPT key.
-read -rsp 'Ollama Cloud key for local PR triage: ' OLLAMA_API_KEY
-printf '\n'
-export OLLAMA_API_KEY
+ollama pull llama3.2:3b
 python scripts/ai_pr_triage.py \
   --semgrep reports/semgrep.sarif \
   --trivy reports/trivy.sarif \
   --output triage-comment.md \
-  --host https://ollama.com \
-  --model gpt-oss:20b-cloud
+  --host http://127.0.0.1:11434 \
+  --model llama3.2:3b
 cat triage-comment.md
-unset OLLAMA_API_KEY
 ```
 
 If there are no findings, the script writes the summary and skips the model.
@@ -554,7 +801,6 @@ variables → Actions → Secrets** (or with the `gh` commands).
 
 | Secret | Required? | What it is |
 | --- | --- | --- |
-| `OLLAMA_API_KEY` | Optional | A dedicated Ollama Cloud key only if you want the separate GitHub PR-triage workflow; never use the local K8sGPT key here |
 | `COSIGN_PRIVATE_KEY` | **Required for signing on `main`** | Full contents of the password-protected `cosign.key` file |
 | `COSIGN_PASSWORD` | **Required for signing on `main`** | Password that protects `cosign.key` |
 | `NVD_API_KEY` | Optional (recommended) | Free API key from nvd.nist.gov; speeds up OWASP Dependency-Check and avoids rate limits |
@@ -569,21 +815,17 @@ Manual steps:
 # 1. Generate a Cosign key pair. Pick a strong password when prompted.
 cosign generate-key-pair
 
-# 2. Optional: add a different key only if you want AI PR triage in Actions.
-#    Do not use the local OLLAMA_CLOUD_API_KEY here.
-gh secret set OLLAMA_API_KEY
-
-# 3. Add the two required repository secrets.
+# 2. Add the two required repository secrets.
 gh secret set COSIGN_PRIVATE_KEY < cosign.key
 gh secret set COSIGN_PASSWORD            # paste the password at the hidden prompt
 
-# 4. Optional: speed up OWASP Dependency-Check (free key from https://nvd.nist.gov/developers/request-an-api-key)
+# 3. Optional: speed up OWASP Dependency-Check (free key from https://nvd.nist.gov/developers/request-an-api-key)
 gh secret set NVD_API_KEY
 
-# 5. Put only the public key in the repository; it is safe to commit.
+# 4. Put only the public key in the repository; it is safe to commit.
 cp cosign.pub k8s/security/cosign.pub
 
-# 6. Store cosign.key in a password manager, then remove it from the working tree.
+# 5. Store cosign.key in a password manager, then remove it from the working tree.
 rm cosign.key
 ```
 
@@ -607,12 +849,11 @@ belongs in git.
   present. Pull requests do not sign or push, so they work before the secrets
   exist (except for triage comments, which use `GITHUB_TOKEN`).
 
-### Optional GitHub variables
+### Optional GitHub variable
 
 ```bash
-# These variables apply only to GitHub PR triage. OLLAMA_API_KEY is a secret.
-gh variable set OLLAMA_MODEL --body "gpt-oss:20b-cloud"
-gh variable set OLLAMA_HOST --body "https://ollama.com"
+# This variable selects the local model pulled by the PR-triage workflow.
+gh variable set OLLAMA_MODEL --body "llama3.2:3b"
 ```
 
 ## Notes and limits
@@ -628,9 +869,9 @@ gh variable set OLLAMA_HOST --body "https://ollama.com"
   matched by the Kyverno signature policy. The signature policy exists to gate
   registry images. Use the GHCR image flow to demonstrate it end to end.
 - **AI is advisory:** Semgrep, Trivy, OWASP, and Kyverno make the blocking
-  decisions. The Ollama Cloud triage comment and local K8sGPT explanations help
-  a human understand the findings. Scanner metadata and, when enabled, cluster
-  diagnostics are sent to Ollama Cloud; review its data and account policies.
+  decisions. Local Ollama triage comments and K8sGPT explanations help a human
+  understand the findings. Scan metadata stays on the Actions runner, and
+  Kubernetes diagnostics stay in the Codespace.
 - **Single replica:** the chart uses one replica to stay lightweight. Do not add
   a PodDisruptionBudget that would block node drains.
 
@@ -646,7 +887,8 @@ gh variable set OLLAMA_HOST --body "https://ollama.com"
   release.
 - **Added AI-assisted pull-request triage** that turns Semgrep and Trivy SARIF
   results into plain-English remediation steps and false-positive notes using
-  Ollama Cloud, plus optional cloud-backed K8sGPT cluster diagnostics.
+  local Ollama on the Actions runner, plus K8sGPT cluster diagnostics using
+  local Ollama in the Codespace.
 - **Hardened the cluster** with Kyverno policies that block privileged pods and
   verify Cosign signatures, default-deny NetworkPolicies, Falco runtime
   detection, Kubescape NSA/CISA and CIS scans, and K8sGPT plus a resource-capped

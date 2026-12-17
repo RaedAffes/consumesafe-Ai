@@ -2,7 +2,7 @@
 """AI-assisted pull-request security triage.
 
 Reads Semgrep and Trivy SARIF reports, sends a compact finding summary to a
-Ollama Cloud model, and writes a Markdown comment for the pull request.
+local Ollama model by default, and writes a Markdown comment for the pull request.
 Only standard-library modules are used.
 """
 
@@ -22,9 +22,8 @@ from typing import Any
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 MESSAGE_LIMIT = 650
 MODEL_OUTPUT_LIMIT = 12000
-CLOUD_HOST = "https://ollama.com"
-DEFAULT_HOST = CLOUD_HOST
-DEFAULT_MODEL = "gpt-oss:20b-cloud"
+DEFAULT_HOST = "http://127.0.0.1:11434"
+DEFAULT_MODEL = "llama3.2:3b"
 
 SYSTEM_PROMPT = """You are a senior DevSecOps engineer performing security triage for a pull request.
 You receive findings from a static analysis tool (Semgrep) and a container image scanner (Trivy).
@@ -174,15 +173,18 @@ def read_sarif(label: str, path: Path) -> Report:
 
 
 def normalize_host(raw_host: str) -> str:
-    """Return a clean base URL for the Ollama server."""
+    """Return an Ollama API base URL, allowing HTTP only on loopback."""
     host = (raw_host or DEFAULT_HOST).strip().rstrip("/")
     if not host:
         host = DEFAULT_HOST
     if "://" not in host:
         host = f"http://{host}"
     parsed = urllib.parse.urlsplit(host)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise ValueError("Ollama Cloud requires an HTTPS API host.")
+    if not parsed.netloc or parsed.scheme not in {"http", "https"}:
+        raise ValueError("Ollama host must be an HTTP or HTTPS URL.")
+    hostname = (parsed.hostname or "").lower()
+    if parsed.scheme == "http" and hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise ValueError("Ollama hosts outside loopback must use HTTPS.")
     path = parsed.path.rstrip("/")
     if path.endswith("/v1"):
         path = path[:-3]
@@ -197,9 +199,7 @@ def call_ollama(
     timeout: int,
     api_key: str = "",
 ) -> str:
-    """Call the authenticated Ollama Cloud chat API."""
-    if not api_key.strip():
-        raise ValueError("OLLAMA_API_KEY is required for Ollama Cloud requests.")
+    """Call the Ollama chat API, optionally using a bearer token."""
 
     payload = {
         "model": model,
@@ -211,7 +211,8 @@ def call_ollama(
         "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 1100},
     }
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    headers["Authorization"] = f"Bearer {api_key}"
+    if api_key.strip():
+        headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(
         f"{host}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
@@ -424,7 +425,7 @@ def build_prompt(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Send Semgrep and Trivy SARIF findings to Ollama Cloud and write a PR comment."
+        description="Send Semgrep and Trivy SARIF findings to Ollama and write a PR comment."
     )
     parser.add_argument("--semgrep", default="reports/semgrep.sarif", help="Semgrep SARIF path")
     parser.add_argument("--trivy", default="reports/trivy.sarif", help="Trivy SARIF path")
@@ -432,7 +433,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--host",
         default=os.environ.get("OLLAMA_HOST", DEFAULT_HOST),
-        help="Ollama Cloud HTTPS API host (env: OLLAMA_HOST)",
+        help="Ollama API host (env: OLLAMA_HOST)",
     )
     parser.add_argument(
         "--model",
@@ -470,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
     ai_error = ""
     exit_code = 1 if errors else 0
     api_key = os.environ.get("OLLAMA_API_KEY", "")
-    provider = "Ollama Cloud"
+    provider = "Ollama"
 
     try:
         host = normalize_host(args.host)

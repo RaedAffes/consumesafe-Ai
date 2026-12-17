@@ -10,14 +10,16 @@ CLUSTER_NAME="${CLUSTER_NAME:-consumesafe-cluster}"
 RELEASE_NAME="${RELEASE_NAME:-consumesafe}"
 NAMESPACE="${NAMESPACE:-consumesafe}"
 APP_IMAGE="${APP_IMAGE:-consumesafe:local}"
-K8SGPT_MODEL="${K8SGPT_MODEL:-gpt-oss:20b-cloud}"
-K8SGPT_BASE_URL="${K8SGPT_BASE_URL:-https://ollama.com/v1}"
+OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+K8SGPT_MODEL="${K8SGPT_MODEL:-llama3.2:3b}"
+K8SGPT_BASE_URL="${K8SGPT_BASE_URL:-${OLLAMA_HOST%/}/v1}"
 K8SGPT_CONFIG_PATH="${K8SGPT_CONFIG_PATH:-${HOME}/.config/k8sgpt/consumesafe.yaml}"
-OLLAMA_CLOUD_API_KEY="${OLLAMA_CLOUD_API_KEY:-}"
 KYVERNO_CHART_VERSION="${KYVERNO_CHART_VERSION:-3.4.1}"
+PROMETHEUS_CHART_VERSION="${PROMETHEUS_CHART_VERSION:-96.6.0}"
 K8SGPT_VERSION="${K8SGPT_VERSION:-0.4.41}"
 FALCO_DRIVER="${FALCO_DRIVER:-modern_ebpf}"
 KUBESCAPE_FRAMEWORK_CIS="${KUBESCAPE_FRAMEWORK_CIS:-cis-v1.23-t1.0.1}"
+RUN_KUBESCAPE_SCANS="${RUN_KUBESCAPE_SCANS:-false}"
 REPORT_DIR="${ROOT_DIR}/reports"
 POLICY_FILE="${ROOT_DIR}/k8s/security/kyverno-policies.yaml"
 PUB_KEY_FILE="${ROOT_DIR}/k8s/security/cosign.pub"
@@ -26,6 +28,11 @@ SERVICE_NAME=""
 log() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+case "${RUN_KUBESCAPE_SCANS}" in
+  true|false) ;;
+  *) die "RUN_KUBESCAPE_SCANS must be 'true' or 'false'." ;;
+esac
 
 case "$(uname -s)" in
   Linux|Darwin) ;;
@@ -101,6 +108,8 @@ install_kyverno() {
     --create-namespace \
     --version "${KYVERNO_CHART_VERSION}" \
     --set admissionController.replicas=1 \
+    --set policyReportsCleanup.enabled=false \
+    --set webhooksCleanup.enabled=false \
     --wait \
     --timeout 6m
 }
@@ -220,8 +229,15 @@ ensure_k8sgpt() {
 }
 
 run_k8sgpt() {
-  if [ -z "${OLLAMA_CLOUD_API_KEY}" ]; then
-    warn "Skipping K8sGPT Cloud analysis: set OLLAMA_CLOUD_API_KEY in this shell to enable it."
+  local installed_models
+  if ! installed_models="$(curl --silent --show-error --fail "${OLLAMA_HOST%/}/api/tags")"; then
+    warn "Skipping K8sGPT analysis: start local Ollama in the Codespace at ${OLLAMA_HOST}."
+    return
+  fi
+  if ! printf '%s' "${installed_models}" |
+    python3 -c 'import json,sys; model=sys.argv[1]; data=json.load(sys.stdin); sys.exit(0 if any(item.get("name") == model or item.get("model") == model for item in data.get("models", [])) else 1)' \
+      "${K8SGPT_MODEL}"; then
+    warn "Skipping K8sGPT analysis: pull the configured model with 'ollama pull ${K8SGPT_MODEL}'."
     return
   fi
 
@@ -238,7 +254,6 @@ run_k8sgpt() {
   K8SGPT_MODEL="${K8SGPT_MODEL}" \
   K8SGPT_BASE_URL="${K8SGPT_BASE_URL}" \
   K8SGPT_VERSION="${K8SGPT_VERSION}" \
-  OLLAMA_CLOUD_API_KEY="${OLLAMA_CLOUD_API_KEY}" \
     python3 - <<'PY'
 import json
 import os
@@ -249,7 +264,7 @@ config = {
             {
                 "name": "openai",
                 "model": os.environ["K8SGPT_MODEL"],
-                "password": os.environ["OLLAMA_CLOUD_API_KEY"],
+                "password": "ollama",
                 "baseurl": os.environ["K8SGPT_BASE_URL"],
                 "temperature": 0.7,
                 "topp": 0.5,
@@ -272,12 +287,16 @@ with os.fdopen(descriptor, "w", encoding="utf-8") as config_file:
     json.dump(config, config_file)
 PY
 
-  log "Running K8sGPT analysis through Ollama Cloud model ${K8SGPT_MODEL}"
+  log "Running K8sGPT analysis through local Ollama model ${K8SGPT_MODEL}"
 
-  if k8sgpt --config "${K8SGPT_CONFIG_PATH}" analyze --explain 2>&1 | tee "${REPORT_DIR}/k8sgpt-analyze.txt"; then
+  if k8sgpt --config "${K8SGPT_CONFIG_PATH}" analyze \
+    --explain \
+    --filter=Pod,Deployment,Service,NetworkPolicy \
+    --namespace "${NAMESPACE}" \
+    --with-stat 2>&1 | tee "${REPORT_DIR}/k8sgpt-analyze.txt"; then
     log "K8sGPT analysis saved to reports/k8sgpt-analyze.txt"
   else
-    warn "K8sGPT Cloud analysis failed. Check the API key, model availability, network, and reports/k8sgpt-analyze.txt."
+    warn "K8sGPT analysis failed. Check the local model, cluster access, and reports/k8sgpt-analyze.txt."
   fi
 }
 
@@ -308,6 +327,7 @@ install_monitoring() {
   if helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
     --namespace monitoring \
     --create-namespace \
+    --version "${PROMETHEUS_CHART_VERSION}" \
     -f "${ROOT_DIR}/k8s/monitoring/values-local.yaml" \
     --wait \
     --timeout 12m; then
@@ -315,6 +335,17 @@ install_monitoring() {
   else
     warn "The monitoring stack did not become ready within 12 minutes. Check: kubectl get pods -n monitoring"
   fi
+}
+
+install_consumesafe_dashboard() {
+  log "Provisioning the ConsumeSafe Grafana dashboard"
+  kubectl create configmap consumesafe-grafana-dashboard \
+    --namespace monitoring \
+    --from-file="consumesafe-dashboard.json=${ROOT_DIR}/k8s/monitoring/grafana-dashboards/consumesafe.json" \
+    --dry-run=client \
+    -o yaml |
+    kubectl label --local -f - grafana_dashboard=1 -o yaml |
+    kubectl apply -f -
 }
 
 ensure_kubescape() {
@@ -336,6 +367,11 @@ ensure_kubescape() {
 }
 
 run_kubescape_scans() {
+  if [ "${RUN_KUBESCAPE_SCANS}" != "true" ]; then
+    log "Skipping optional Kubescape NSA/CIS scans. Set RUN_KUBESCAPE_SCANS=true to enable them."
+    return
+  fi
+
   log "Running Kubescape posture scans (NSA and CIS)"
   if ! ensure_kubescape; then
     warn "Skipping Kubescape scans."
@@ -344,13 +380,13 @@ run_kubescape_scans() {
 
   kubescape version || true
 
-  if kubescape scan framework nsa --format pretty --output "${REPORT_DIR}/kubescape-nsa.txt"; then
+  if kubescape scan framework nsa --format pretty-printer --output "${REPORT_DIR}/kubescape-nsa.txt"; then
     log "NSA-CISA scan saved to reports/kubescape-nsa.txt"
   else
     warn "Kubescape NSA scan returned a non-zero status. See reports/kubescape-nsa.txt"
   fi
 
-  if kubescape scan framework "${KUBESCAPE_FRAMEWORK_CIS}" --format pretty --output "${REPORT_DIR}/kubescape-cis.txt"; then
+  if kubescape scan framework "${KUBESCAPE_FRAMEWORK_CIS}" --format pretty-printer --output "${REPORT_DIR}/kubescape-cis.txt"; then
     log "CIS scan saved to reports/kubescape-cis.txt"
   else
     warn "Kubescape CIS scan returned a non-zero status. See reports/kubescape-cis.txt"
@@ -375,20 +411,25 @@ Run these checks from a second terminal:
   kubectl get pods -n kyverno
   kubectl get pods -n falco
   kubectl get pods -n monitoring
+  ./scripts/watch-k8sgpt.sh  # focused local Ollama diagnostics (Ctrl-C to stop)
 
 Prometheus and Grafana:
   kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
   Then open http://127.0.0.1:3000 (user: admin)
+  Dashboard: ConsumeSafe Application
+
   Password:
     kubectl -n monitoring get secret monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 
-  kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090
+  kubectl -n monitoring port-forward svc/monitoring-prometheus 9090:9090
   Then open http://127.0.0.1:9090
 
 Scan reports:
   reports/k8sgpt-analyze.txt
-  reports/kubescape-nsa.txt
-  reports/kubescape-cis.txt
+  reports/kubescape-nsa.txt and reports/kubescape-cis.txt (only when enabled)
+
+Optional full Kubescape scans (reruns setup):
+  RUN_KUBESCAPE_SCANS=true ./scripts/setup-local.sh
 
 Optional signature policy:
   Put your cosign.pub in k8s/security/cosign.pub and re-run the policy step,
@@ -406,9 +447,10 @@ build_and_import_image
 add_helm_repos
 install_kyverno
 apply_kyverno_policies
+install_monitoring
+install_consumesafe_dashboard
 deploy_consumesafe
 run_k8sgpt
 install_falco
-install_monitoring
 run_kubescape_scans
 print_summary

@@ -143,6 +143,18 @@ def test_health_endpoint(client):
     assert payload["products"] >= 20
 
 
+def test_metrics_endpoint_exposes_catalog_and_search_metrics(client):
+    client.get("/api/search?q=boga")
+
+    response = client.get("/metrics")
+    body = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    assert "consumesafe_products_indexed " in body
+    assert "consumesafe_alternatives_mapped " in body
+    assert "consumesafe_checks_total 1" in body
+
+
 def test_api_search_boycotted_payload(client):
     response = client.get("/api/search?q=carrefour")
     assert response.status_code == 200

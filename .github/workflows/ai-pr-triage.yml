@@ -13,13 +13,13 @@ permissions:
 
 jobs:
   ai-pr-triage:
-    name: AI PR security triage (Ollama Cloud)
+    name: AI PR security triage (local Ollama)
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion != 'cancelled' &&
       github.event.workflow_run.pull_requests[0].number
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Check out the trusted default branch
         uses: actions/checkout@v4
@@ -30,6 +30,26 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Install and start local Ollama
+        env:
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'llama3.2:3b' }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            if [ "${attempt}" -eq 60 ]; then
+              cat "${RUNNER_TEMP}/ollama.log"
+              echo "::error::Local Ollama did not become ready."
+              exit 1
+            fi
+            sleep 2
+          done
+          ollama pull "${OLLAMA_MODEL}"
 
       - name: Download SARIF reports from the completed workflow
         continue-on-error: true
@@ -46,9 +66,8 @@ jobs:
         id: triage
         continue-on-error: true
         env:
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_HOST: ${{ vars.OLLAMA_HOST || 'https://ollama.com' }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'gpt-oss:20b-cloud' }}
+          OLLAMA_HOST: http://127.0.0.1:11434
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'llama3.2:3b' }}
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
           PR_URL: ${{ format('https://github.com/{0}/pull/{1}', github.repository, github.event.workflow_run.pull_requests[0].number) }}
         run: |
