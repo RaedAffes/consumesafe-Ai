@@ -1,27 +1,61 @@
-# ConsumeSafe — AI-Augmented Open-Source DevSecOps Pipeline on Lightweight Kubernetes (k3d)
+# ConsumeSafe
 
-ConsumeSafe is a small, production-minded web application that helps shoppers in
-Tunisia check a product for boycott status in seconds and find a Tunisian
-alternative. It ships with a DevSecOps pipeline, a hardened Helm chart,
-Kubernetes admission policies, runtime security, AI-assisted troubleshooting,
-and local automation that runs on an 8–16 GB laptop.
+<div align="center">
 
-## Demo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://capsule-render.vercel.app/api?type=waving&height=220&section=header&text=ConsumeSafe&fontSize=68&fontColor=ffffff&color=0:111827,100:2563eb">
+  <img alt="ConsumeSafe" width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=220&section=header&text=ConsumeSafe&fontSize=68&fontColor=ffffff&color=0:111827,100:2563eb">
+</picture>
 
-![ConsumeSafe application homepage](docs/screenshots/consumesafe-home.png)
+<strong>AI-augmented DevSecOps for a secure, transparent product alternative platform.</strong>
 
-![Product suggestions for a short search query](docs/screenshots/consumesafe-search-recommendations.png)
+<p>
+  <a href="#-demo"><img alt="Demo" src="https://img.shields.io/badge/DEMO-2563eb?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="#-local-kubernetes-demo"><img alt="Kubernetes" src="https://img.shields.io/badge/KUBERNETES-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a>
+  <a href="#-cicd-pipeline"><img alt="Security Pipeline" src="https://img.shields.io/badge/SECURITY_PIPELINE-111827?style=for-the-badge&logo=githubactions&logoColor=white"></a>
+  <a href="#license"><img alt="MIT License" src="https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge"></a>
+</p>
 
-This repository is continuously scanned for secrets, static-analysis findings,
-dependency vulnerabilities, container vulnerabilities, and supply-chain issues
-through the ConsumeSafe DevSecOps pipeline.
+<sub><strong>Flask · k3d · Helm · Kyverno · Trivy · Syft · Cosign · Ollama</strong></sub>
 
-The app and Kubernetes demo use open-source tools. K8sGPT and GitHub Actions PR
-triage each run a local Ollama model in their respective environments. The web
-app uses its local catalog and does not send data to an LLM. There is no
-Node.js build step.
+</div>
 
-## What is in the box
+<p align="center">
+  <a href="#-demo">Demo</a> ·
+  <a href="#-architecture">Architecture</a> ·
+  <a href="#-repository-layout">Repository</a> ·
+  <a href="#-the-application">Application</a> ·
+  <a href="#-local-kubernetes-demo">Local Demo</a> ·
+  <a href="#-cicd-pipeline">CI/CD</a> ·
+  <a href="#-secrets-and-keys-to-add-manually">Secrets</a>
+</p>
+
+---
+
+## 🎯 Demo
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe application homepage" src="docs/screenshots/consumesafe-home.png">
+      <sub><b>ConsumeSafe homepage</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Product suggestions for a short search query" src="docs/screenshots/consumesafe-search-recommendations.png">
+      <sub><b>Search recommendations</b></sub>
+    </td>
+  </tr>
+</table>
+
+> [!NOTE]
+> ConsumeSafe helps shoppers in Tunisia check a product's boycott status and find a Tunisian alternative.
+
+> [!IMPORTANT]
+> Boycott status is a demonstration dataset, not legal advice or a live authoritative list. Verify findings with the BDS National Committee and official sources.
+
+The app and Kubernetes demo use open-source tools. K8sGPT and GitHub Actions PR triage each run a local Ollama model in their respective environments. The web app uses its local catalog and sends no product-search data to an LLM. There is no Node.js build step.
+
+## 📦 What is in the box
 
 | Area | What you get |
 | --- | --- |
@@ -33,7 +67,7 @@ Node.js build step.
 | Local automation (`scripts/`) | `setup-local.sh`, `watch-k8sgpt.sh`, `teardown-local.sh`, `ai_pr_triage.py` |
 | Monitoring (`k8s/monitoring/`) | Low-resource Prometheus/Grafana stack values and a provisioned ConsumeSafe application dashboard |
 
-## Architecture
+## 🧭 Architecture
 
 ```mermaid
 flowchart LR
@@ -93,7 +127,7 @@ On a pull request, the image is built and scanned but not pushed or signed. On a
 push to `main` (or a manual run from `main`), the image is pushed to GHCR and
 signed by digest only after the Trivy and Syft steps pass.
 
-## Repository layout
+## 📁 Repository layout
 
 ```text
 .
@@ -132,7 +166,7 @@ signed by digest only after the Trivy and Syft steps pass.
 └── .gitignore
 ```
 
-## The application
+## 🧩 The application
 
 - **Search API:** `GET /api/search?q=<query>` returns up to six ranked matches.
   Exact phrase matches come first, then prefix and token matches. Accents are
@@ -175,6 +209,9 @@ Verify with the BDS National Committee and official sources before acting.
 
 ### Run the app without Kubernetes
 
+<details>
+<summary><b>Open setup and local API commands</b></summary>
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
@@ -195,7 +232,9 @@ curl -s "http://127.0.0.1:8080/health"
 curl -s http://127.0.0.1:8080/metrics
 ```
 
-## Local Kubernetes demo
+</details>
+
+## 🚀 Local Kubernetes demo
 
 ### Prerequisites
 
@@ -224,6 +263,9 @@ curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
 
 ### Start local Ollama in the Codespace
 
+<details>
+<summary><b>Install, start, and verify Ollama</b></summary>
+
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 ollama serve
@@ -237,6 +279,8 @@ ollama pull llama3.2:3b
 curl -s http://127.0.0.1:11434/api/tags
 ```
 
+</details>
+
 The terminal capture below shows the local Ollama server listening on loopback.
 Keep this terminal open while using K8sGPT.
 
@@ -244,9 +288,14 @@ Keep this terminal open while using K8sGPT.
 
 Then run the local Kubernetes setup:
 
+<details>
+<summary><b>Start the k3d, Helm, monitoring, policy, and runtime stack</b></summary>
+
 ```bash
 ./scripts/setup-local.sh
 ```
+
+</details>
 
 K8sGPT uses the Codespace's loopback Ollama API. The PR-triage workflow
 independently installs Ollama on its ephemeral GitHub Actions runner and pulls
@@ -298,6 +347,9 @@ Runtime notes:
 
 ### Open the demo
 
+<details>
+<summary><b>Open port-forward commands for the app, Grafana, and Prometheus</b></summary>
+
 In one terminal:
 
 ```bash
@@ -346,9 +398,18 @@ controls. Values are from the captured moment; the screenshots use a manually
 selected **Last 6 hours** range, while the saved dashboard default remains
 **Last 15 minutes** with 10-second refresh.
 
-![ConsumeSafe dashboard workload and runtime health](docs/screenshots/consumesafe-dashboard-runtime-health.png)
-
-![ConsumeSafe dashboard cluster controls and Prometheus scrape health](docs/screenshots/consumesafe-dashboard-cluster-scrape-health.png)
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe dashboard workload and runtime health" src="docs/screenshots/consumesafe-dashboard-runtime-health.png">
+      <sub><b>Workload and runtime health</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe dashboard cluster controls and Prometheus scrape health" src="docs/screenshots/consumesafe-dashboard-cluster-scrape-health.png">
+      <sub><b>Cluster controls and scrape health</b></sub>
+    </td>
+  </tr>
+</table>
 
 To apply or refresh the dashboard ConfigMap without rerunning the setup:
 
@@ -361,7 +422,12 @@ kubectl create configmap consumesafe-grafana-dashboard \
   kubectl apply -f -
 ```
 
+  </details>
+
 ### Verify the stack
+
+<details>
+<summary><b>Open cluster, workload, security, and observability checks</b></summary>
 
 Run each command in its own terminal and capture the output for your own
 environment. Add the screenshots under the matching step after the checks pass.
@@ -596,6 +662,8 @@ Expected result: the admission webhook denies the Pod with the
 
 ![Kyverno denies a privileged pod during server-side dry run](docs/screenshots/12-kyverno-denial.png)
 
+</details>
+
 ### Additional scan and diagnostic captures
 
 #### Kubescape NSA/CISA and CIS scan output
@@ -629,6 +697,9 @@ current health conclusion.
 ![ConsumeSafe pod lifecycle and warning events](docs/screenshots/pod-events-diagnostic.png)
 
 ### Enable the signature policy
+
+<details>
+<summary><b>Generate keys, configure Kyverno, and verify signed images</b></summary>
 
 The policy in `k8s/security/kyverno-policies.yaml` matches
 `ghcr.io/*/consumesafe*`. The local `consumesafe:local` image is imported
@@ -680,7 +751,12 @@ An unsigned or tampered `ghcr.io/*/consumesafe*` image is rejected at admission.
 To pin the exact signed artifact, add `--set image.digest=sha256:<digest>`; the
 chart then uses `repository@digest`.
 
+</details>
+
 ### Tear down and free RAM
+
+<details>
+<summary><b>Remove the local cluster and optional reports</b></summary>
 
 ```bash
 ./scripts/teardown-local.sh
@@ -690,7 +766,9 @@ This deletes the `consumesafe-cluster` k3d cluster and all workloads in it. Quit
 the Ollama app or process as well if you started it only for the demo. The
 `reports/` folder is kept; delete it with `rm -rf reports` if you do not need it.
 
-## CI/CD pipeline
+</details>
+
+## 🔐 CI/CD pipeline
 
 Workflow: `.github/workflows/devsecops.yml`
 
@@ -745,7 +823,10 @@ variable `OLLAMA_MODEL`.
 
 ### Test the PR triage
 
-**Option 1 — test on a real pull request.** Create a disposable branch with a
+<details>
+<summary><b>Option 1 — test on a real pull request</b></summary>
+
+Create a disposable branch with a
 test-only Semgrep finding. A constant-only `eval("1 + 1")` is a simple example;
 confirm the configured Python rule reports it before relying on it for the demo:
 
@@ -770,7 +851,12 @@ gh pr view --web
 Close the demo PR and delete its branch after capturing the comment. Do not
 merge the demo file.
 
-**Option 2 — run the script locally with real SARIF files.** Download the
+</details>
+
+<details>
+<summary><b>Option 2 — run the script locally with real SARIF files</b></summary>
+
+Download the
 artifacts from any workflow run where the scans executed:
 
 ```bash
@@ -792,13 +878,15 @@ If there are no findings, the script writes the summary and skips the model.
 To exercise the model without a PR, create a small SARIF file with a synthetic
 result, or use the `test/ai-triage` branch flow above.
 
+</details>
+
 **Troubleshooting:** if `gh pr comment` fails with a permissions error, check
 the repository's Actions permissions and the `issues: write` and
 `pull-requests: write` permissions on the AI workflow. The AI workflow runs
 from the trusted default branch and can handle fork PR artifacts without
 checking out or executing the fork's code.
 
-## Secrets and keys to add manually
+## 🔑 Secrets and keys to add manually
 
 The repository contains no secrets. Add these in **Settings → Secrets and
 variables → Actions → Secrets** (or with the `gh` commands).
@@ -812,6 +900,9 @@ variables → Actions → Secrets** (or with the `gh` commands).
 `GITHUB_TOKEN` is created automatically by Actions. It is used for GHCR push
 (`packages: write`) and PR comments (`pull-requests: write`, `issues: write`).
 You do not need to add it.
+
+<details>
+<summary><b>Generate keys and configure repository secrets</b></summary>
 
 Manual steps:
 
@@ -832,6 +923,8 @@ cp cosign.pub k8s/security/cosign.pub
 # 5. Store cosign.key in a password manager, then remove it from the working tree.
 rm cosign.key
 ```
+
+</details>
 
 After you add `k8s/security/cosign.pub`, commit it. `k8s/security/kyverno-policies.yaml`
 keeps the placeholder `REPLACE_WITH_YOUR_COSIGN_PUBLIC_KEY`; `setup-local.sh`
