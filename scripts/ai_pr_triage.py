@@ -36,13 +36,11 @@ Rules:
 - Keep the whole answer under 500 words.
 - If one report is unavailable, mention that gap once.
 
-Return Markdown with exactly these headings:
-### What matters most
-A prioritized list of at most five items. Name the finding number and the concrete fix.
-### Finding-by-finding triage
-For each finding: `#N (source, severity, rule) - what it means; how to fix it; false-positive likelihood: low/medium/high (reason).`
-### False-positive watchlist
-Bullets of findings that are probably noise, and why.
+Organize the answer with technology titles:
+### Semgrep (SAST)
+Comment on Semgrep findings only. Include risk, concrete remediation, and false-positive likelihood.
+### Trivy (image scan)
+Comment on Trivy findings only. Include risk, concrete remediation, and false-positive likelihood.
 ### Next steps
 A short checklist of actions before merge."""
 
@@ -335,7 +333,42 @@ def build_comment(
             ]
         )
 
-    lines.extend(["", "### Model assessment", ""])
+    lines.extend(["", "### Findings by technology", ""])
+
+    for report in reports:
+        label = report_labels[report.label]
+        lines.extend([f"#### {label}", ""])
+        report_findings = [
+            finding
+            for finding in selected
+            if finding["source"] == report.label
+        ]
+        if report.status != "loaded":
+            lines.extend(
+                [
+                    f"- **Status:** unavailable ({clean_inline(report.error or 'report not provided', 300)})",
+                    "",
+                ]
+            )
+        elif not report_findings:
+            lines.extend(["- No findings were reported by this scan.", ""])
+        else:
+            for index, finding in enumerate(
+                (finding for finding in report_findings),
+                start=1,
+            ):
+                finding_number = selected.index(finding) + 1
+                lines.extend(
+                    [
+                        f"- **Finding #{finding_number}: `{clean_inline(finding['rule_id'], 100)}`**",
+                        f"  - **Severity:** {finding['severity'].title()}",
+                        f"  - **Location:** `{clean_inline(finding['location'], 180)}`",
+                        f"  - **Scanner message:** {clean_inline(finding['message'], 650)}",
+                    ]
+                )
+            lines.append("")
+
+    lines.extend(["### AI assessment", ""])
 
     if ai_error:
         lines.extend(

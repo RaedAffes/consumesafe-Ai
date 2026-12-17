@@ -13,7 +13,13 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from scripts.ai_pr_triage import call_ollama, normalize_host, parse_args  # noqa: E402
+from scripts.ai_pr_triage import (  # noqa: E402
+    Report,
+    build_comment,
+    call_ollama,
+    normalize_host,
+    parse_args,
+)
 
 
 class FakeResponse:
@@ -78,3 +84,55 @@ def test_triage_defaults_to_local_ollama():
 
     assert args.host == "http://127.0.0.1:11434"
     assert args.model == "llama3.2:3b"
+
+
+def test_build_comment_groups_findings_under_technology_titles():
+    semgrep = Report(
+        label="semgrep",
+        path=Path("semgrep.sarif"),
+        status="loaded",
+        total=1,
+        counts={"critical": 0, "high": 1, "medium": 0, "low": 0, "info": 0},
+        findings=[
+            {
+                "source": "semgrep",
+                "severity": "high",
+                "rule_id": "python.lang.security.audit.eval",
+                "location": "app/example.py:10",
+                "message": "Avoid evaluating attacker-controlled input.",
+            }
+        ],
+    )
+    trivy = Report(
+        label="trivy",
+        path=Path("trivy.sarif"),
+        status="loaded",
+        total=0,
+        counts={"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0},
+    )
+    finding = semgrep.findings[0]
+
+    comment = build_comment(
+        reports=[semgrep, trivy],
+        report_labels={
+            "semgrep": "Semgrep (SAST)",
+            "trivy": "Trivy (image scan)",
+        },
+        provider="Ollama",
+        model="llama3.2:3b",
+        host="http://127.0.0.1:11434",
+        repository="RaedAffes/consumesafe-Ai",
+        pr_title="Test PR",
+        pr_url="https://example.test/pr/2",
+        selected=[finding],
+        total_findings=1,
+        max_findings=20,
+        ai_text="### Semgrep (SAST)\nReview the eval call.",
+        ai_error="",
+    )
+
+    assert "### Findings by technology" in comment
+    assert "#### Semgrep (SAST)" in comment
+    assert "#### Trivy (image scan)" in comment
+    assert "python.lang.security.audit.eval" in comment
+    assert "No findings were reported by this scan." in comment

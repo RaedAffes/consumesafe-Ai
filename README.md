@@ -809,10 +809,12 @@ stack is installed, the Helm chart registers a `ServiceMonitor` for Prometheus.
    `gh pr comment` using the automatic `GITHUB_TOKEN`.
 
 The comment always starts with a deterministic scan summary table, followed by
-the model's assessment. If local Ollama is unavailable, the comment explains
-the failure and the scan summary remains usable. The AI workflow checks out the
-trusted default branch rather than executing the PR's version of the triage
-script before processing the PR artifacts.
+technology-specific sections for Semgrep and Trivy. Each section lists its
+severity, location, scanner message, and remediation-oriented AI assessment.
+If local Ollama is unavailable, the comment explains the failure and the scan
+summary remains usable. The AI workflow checks out the trusted default branch
+rather than executing the PR's version of the triage script before processing
+the PR artifacts.
 
 #### Local Ollama setup for GitHub Actions
 
