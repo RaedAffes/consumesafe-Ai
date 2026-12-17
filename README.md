@@ -779,7 +779,7 @@ Triggers: `push` to `main`, `pull_request` to `main`, and `workflow_dispatch`.
 | `tests` | pytest | Runs the application and AI-triage unit tests |
 | `secret-scan` | Gitleaks 8.24.3 | Fails on any detected secret in git history; secrets are redacted in logs |
 | `sast` | Semgrep (`p/python`, `p/secrets`) | Emits `semgrep.sarif`; fails on ERROR-level findings (Semgrep's highest severity) |
-| `sca` | OWASP Dependency-Check 12.1.0 (Docker) | Emits SARIF and HTML; fails at CVSS ≥ 9 |
+| `sca` | OWASP Dependency-Check 13.1.0 (Docker) | Emits SARIF and HTML; fails at CVSS ≥ 9 |
 | `container` | Docker, Trivy, Syft, Cosign, GHCR | Trivy SARIF for HIGH/CRITICAL; gate fails on CRITICAL; Syft creates an SPDX JSON SBOM; on approved `main` builds the image is pushed and signed by digest |
 | `ai-pr-triage.yml` | `scripts/ai_pr_triage.py` + local Ollama | Runs after `devsecops.yml` completes for a PR, even if a security gate failed, then posts a PR comment |
 
