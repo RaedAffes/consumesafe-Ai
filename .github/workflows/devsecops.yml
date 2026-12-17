@@ -128,9 +128,9 @@ jobs:
           args=(
             --project ConsumeSafe
             --scan /src/app
-            --format SARIF
             --format HTML
             --out /reports
+            --log /reports/dependency-check.log
             --failOnCVSS 9
           )
           if [ -n "${NVD_API_KEY}" ]; then
