@@ -14,6 +14,10 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv-workers/
+.wrangler/
+python_modules/
+pylock.toml
 venv/
 .pytest_cache/
 .coverage

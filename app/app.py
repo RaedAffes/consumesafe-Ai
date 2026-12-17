@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import threading
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -60,11 +59,8 @@ def normalize_text(value: str) -> str:
     return " ".join(cleaned.split())
 
 
-def load_catalog(path: Path) -> dict[str, Any]:
-    """Read and validate the local JSON catalog."""
-    with path.open("r", encoding="utf-8") as catalog_file:
-        catalog = json.load(catalog_file)
-
+def load_catalog_from_mapping(catalog: dict[str, Any]) -> dict[str, Any]:
+    """Validate a catalog already loaded as a mapping."""
     if not isinstance(catalog, dict) or not isinstance(catalog.get("products"), list):
         raise ValueError("Catalog must contain a 'products' list.")
 
@@ -83,6 +79,13 @@ def load_catalog(path: Path) -> dict[str, Any]:
 
     catalog.setdefault("metadata", {})
     return catalog
+
+
+def load_catalog(path: Path) -> dict[str, Any]:
+    """Read and validate the local JSON catalog."""
+    with path.open("r", encoding="utf-8") as catalog_file:
+        catalog = json.load(catalog_file)
+    return load_catalog_from_mapping(catalog)
 
 
 def public_view(product: dict[str, Any]) -> dict[str, Any]:
@@ -185,20 +188,46 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
     catalog_path = Path(data_path) if data_path else Path(
         os.environ.get("CONSUMESAFE_DATA_PATH", str(DEFAULT_DATA_PATH))
     )
-    catalog = load_catalog(catalog_path)
     state = {"checks_run": 0}
-    state_lock = threading.Lock()
-    app.extensions["consumesafe"] = {"catalog": catalog, "state": state}
+    catalog_holder: dict[str, dict[str, Any] | None] = {"catalog": None}
+    if data_path is not None or catalog_path.exists():
+        catalog_holder["catalog"] = load_catalog(catalog_path)
+    app.extensions["consumesafe"] = {"catalog_holder": catalog_holder, "state": state}
 
-    products = catalog["products"]
-    sources = catalog.get("metadata", {}).get("sources", [])
+    def ensure_catalog() -> dict[str, Any]:
+        catalog = catalog_holder["catalog"]
+        if catalog is not None:
+            return catalog
+
+        try:
+            workers_env = request.environ.get("workers.env")
+            assets = workers_env.ASSETS if workers_env is not None else None
+            if assets is not None:
+                from pyodide.ffi import run_sync
+
+                asset_response = run_sync(
+                    assets.fetch("https://assets.local/data/products.json")
+                )
+                if not asset_response.ok:
+                    raise RuntimeError(
+                        f"Could not load catalog asset: HTTP {asset_response.status}"
+                    )
+                catalog_text = run_sync(asset_response.text())
+                catalog = load_catalog_from_mapping(json.loads(catalog_text))
+            else:
+                catalog = load_catalog(catalog_path)
+        except (AttributeError, ImportError, RuntimeError):
+            catalog = load_catalog(catalog_path)
+
+        catalog_holder["catalog"] = catalog
+        return catalog
 
     def perform_search(raw_query: str) -> dict[str, Any]:
+        catalog = ensure_catalog()
         query = (raw_query or "").strip()[:MAX_QUERY_LENGTH]
         results = search_products(catalog, query)
         if query:
-            with state_lock:
-                state["checks_run"] += 1
+            state["checks_run"] += 1
         return {
             "query": query,
             "count": len(results),
@@ -210,12 +239,20 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
         }
 
     def stats_snapshot() -> dict[str, int]:
-        with state_lock:
-            checks_run = state["checks_run"]
+        catalog = ensure_catalog()
+        checks_run = state["checks_run"]
         return {
-            "products_indexed": len(products),
-            "alternatives_mapped": sum(1 for product in products if product.get("alternative")),
-            "verified_sources": sum(1 for source in sources if source.get("url")),
+            "products_indexed": len(catalog["products"]),
+            "alternatives_mapped": sum(
+                1
+                for product in catalog["products"]
+                if product.get("alternative")
+            ),
+            "verified_sources": sum(
+                1
+                for source in catalog.get("metadata", {}).get("sources", [])
+                if source.get("url")
+            ),
             "checks_run": checks_run,
         }
 
@@ -259,6 +296,7 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
 
     @app.get("/api/suggestions")
     def api_suggestions():
+        catalog = ensure_catalog()
         raw_query = request.args.get("q", "")
         if len(raw_query.strip()) > MAX_QUERY_LENGTH:
             return (
@@ -291,12 +329,13 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
 
     @app.get("/health")
     def health():
+        catalog = ensure_catalog()
         return jsonify(
             {
                 "status": "ok",
                 "service": "consumesafe",
                 "catalog_loaded": True,
-                "products": len(products),
+                "products": len(catalog["products"]),
                 "checks_run": stats_snapshot()["checks_run"],
             }
         )
@@ -339,6 +378,13 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
 
 
 app = create_app()
+
+try:
+    from workers import wsgi
+
+    Default = wsgi.entrypoint(app)
+except ImportError:
+    Default = None
 
 
 if __name__ == "__main__":
