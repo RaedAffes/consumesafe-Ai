@@ -1,4 +1,4 @@
-"""Tests for local and cloud Ollama API requests used by PR triage."""
+"""Tests for authenticated Ollama Cloud requests used by PR triage."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
@@ -47,18 +49,15 @@ def test_call_ollama_cloud_uses_bearer_auth_and_chat_api():
     assert result == "Triage result"
 
 
-def test_call_ollama_local_does_not_add_auth_header():
-    response = FakeResponse({"message": {"content": "Local result"}})
-    with patch("scripts.ai_pr_triage.urllib.request.urlopen", return_value=response) as urlopen:
-        result = call_ollama(
-            "http://localhost:11434",
-            "llama3.2",
-            "system",
-            "findings",
-            30,
-        )
+def test_call_ollama_requires_a_cloud_api_key():
+    with patch("scripts.ai_pr_triage.urllib.request.urlopen") as urlopen:
+        with pytest.raises(ValueError, match="OLLAMA_API_KEY is required"):
+            call_ollama(
+                "https://ollama.com",
+                "gpt-oss:20b-cloud",
+                "system",
+                "findings",
+                30,
+            )
 
-    request = urlopen.call_args.args[0]
-    assert request.full_url == "http://localhost:11434/api/chat"
-    assert request.get_header("Authorization") is None
-    assert result == "Local result"
+    urlopen.assert_not_called()

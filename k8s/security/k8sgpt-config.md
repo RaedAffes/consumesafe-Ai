@@ -1,21 +1,33 @@
-# K8sGPT + Ollama configuration
+# K8sGPT + Ollama Cloud configuration
 
-K8sGPT explains Kubernetes problems in plain English. This project uses the
-local Ollama backend with `llama3.2`, so cluster details never leave the
-machine. The CLI path is the default in `scripts/setup-local.sh`; the Operator
-path is optional.
+K8sGPT explains Kubernetes problems in plain English. The CLI path in
+`scripts/setup-local.sh` uses the OpenAI-compatible Ollama Cloud API; it does
+not install or start a local Ollama daemon. Cluster diagnostic data is sent to
+Ollama Cloud when analysis is enabled. The Operator path is optional.
+
+The local CLI credential is `OLLAMA_CLOUD_API_KEY`. Keep it in the WSL shell
+and K8sGPT's owner-only config file; it is separate from the optional
+`OLLAMA_API_KEY` GitHub Actions secret used for PR triage. The ConsumeSafe web
+container does not call an LLM and must not receive either key.
 
 ## Prerequisites
 
-1. Ollama is running with the lightweight model:
+1. To enable cloud-backed analysis, provide an Ollama Cloud API key to the
+   setup script. The following reads it without echoing or adding it to shell
+   history:
 
    ```bash
-   ollama serve
-   ollama pull llama3.2
+   read -rsp 'Ollama Cloud key for K8sGPT: ' OLLAMA_CLOUD_API_KEY
+   printf '\n'
+   export OLLAMA_CLOUD_API_KEY
+   ./scripts/setup-local.sh
+   unset OLLAMA_CLOUD_API_KEY
    ```
 
-   To use another model, export `OLLAMA_MODEL` and use that name in the
-   commands below. `mistral` is a supported fallback for machines with more RAM.
+   The setup script defaults to model `gpt-oss:20b-cloud` and endpoint
+   `https://ollama.com/v1`. To override them, set `K8SGPT_MODEL` or
+   `K8SGPT_BASE_URL`. If the key is unset, setup explicitly skips K8sGPT
+   analysis while continuing the rest of the local stack.
 
 2. Install the K8sGPT CLI (v0.4.x). On Linux x86_64:
 
@@ -32,31 +44,21 @@ path is optional.
 
 ## CLI configuration
 
-Register the local Ollama backend:
-
-```bash
-k8sgpt auth add --backend ollama --model llama3.2 --baseurl http://localhost:11434
-k8sgpt auth list
-```
-
-If you chose another model, replace `llama3.2`:
-
-```bash
-k8sgpt auth add --backend ollama --model "${OLLAMA_MODEL:-llama3.2}" --baseurl http://localhost:11434
-```
-
-Run the analysis against the current kubeconfig context:
+The setup script writes the provider configuration to
+`~/.config/k8sgpt/consumesafe.yaml` with owner-only permissions. It does not
+put the API key in the repository or a command-line argument. After setup,
+run an analysis against the current kubeconfig context with:
 
 ```bash
 kubectl config use-context k3d-consumesafe-cluster
-k8sgpt analyze --explain
+k8sgpt --config "$HOME/.config/k8sgpt/consumesafe.yaml" analyze --explain
 ```
 
 Useful focused runs:
 
 ```bash
-k8sgpt analyze --explain --filter=Pod,Service,Deployment,ReplicaSet,NetworkPolicy
-k8sgpt analyze --explain --namespace consumesafe
+k8sgpt --config "$HOME/.config/k8sgpt/consumesafe.yaml" analyze --explain --filter=Pod,Service,Deployment,ReplicaSet,NetworkPolicy
+k8sgpt --config "$HOME/.config/k8sgpt/consumesafe.yaml" analyze --explain --namespace consumesafe
 ```
 
 ## Optional: K8sGPT Operator
@@ -73,10 +75,28 @@ helm install k8sgpt-operator k8sgpt/k8sgpt-operator \
   --create-namespace
 ```
 
-The Operator runs inside the cluster. On k3d, `host.k3d.internal` resolves to
-the machine that runs Docker and Ollama. If it does not resolve in your setup,
-replace it with the IP address of the Ollama host. Ollama must listen on an
-interface the cluster can reach (`OLLAMA_HOST=0.0.0.0:11434`).
+The Operator runs inside the cluster. Create a Kubernetes Secret from a
+hidden prompt; do not put the key directly in the custom resource or a
+committed YAML file:
+
+```bash
+secret_file="$(mktemp)"
+chmod 600 "$secret_file"
+trap 'rm -f "$secret_file"' EXIT
+read -rsp 'Ollama Cloud key for K8sGPT Operator: ' OLLAMA_CLOUD_API_KEY
+printf '\n'
+printf '%s' "$OLLAMA_CLOUD_API_KEY" > "$secret_file"
+unset OLLAMA_CLOUD_API_KEY
+kubectl -n k8sgpt-operator-system create secret generic ollama-cloud \
+  --from-file=api-key="$secret_file" \
+  --dry-run=client -o yaml | kubectl apply -f -
+rm -f "$secret_file"
+trap - EXIT
+```
+
+Confirm the installed K8sGPT Operator version supports `secret` and
+`secretKey` in the `ai` configuration. If it does not, do not place a
+credential in the custom resource; continue using the CLI workflow above.
 
 Apply this custom resource:
 
@@ -84,14 +104,17 @@ Apply this custom resource:
 apiVersion: core.k8sgpt.ai/v1alpha1
 kind: K8sGPT
 metadata:
-  name: k8sgpt-ollama
+  name: k8sgpt-cloud
   namespace: k8sgpt-operator-system
 spec:
   ai:
     enabled: true
-    backend: ollama
-    model: llama3.2
-    baseUrl: http://host.k3d.internal:11434
+    backend: openai
+    model: gpt-oss:20b-cloud
+    baseUrl: https://ollama.com/v1
+    secret:
+      name: ollama-cloud
+      key: api-key
   noCache: true
   repository: ghcr.io/k8sgpt-ai/k8sgpt
   version: v0.4.41

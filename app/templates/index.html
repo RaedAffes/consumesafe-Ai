@@ -319,7 +319,7 @@
               <details class="post-details">
                 <summary>Read update</summary>
                 <p>Every pull request runs secret scanning, Python static analysis, and dependency checks. The container image is scanned for known vulnerabilities. If the gates pass, the image is signed with Cosign, and a software bill of materials records exactly what is inside.</p>
-                <p>On the cluster, Kyverno blocks privileged pods and checks image signatures before admission. A default-deny network policy lets ConsumeSafe receive web traffic and resolve DNS, and nothing more. An optional AI step sends scan results to a local Ollama model for a plain-English triage comment, with no source code leaving the runner.</p>
+                <p>On the cluster, Kyverno blocks privileged pods and checks image signatures before admission. A default-deny network policy lets ConsumeSafe receive web traffic and resolve DNS, and nothing more. An optional GitHub Actions step sends scanner metadata to Ollama Cloud for a plain-English triage comment; no source code is sent.</p>
               </details>
             </div>
           </article>

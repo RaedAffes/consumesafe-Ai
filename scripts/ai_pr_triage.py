@@ -2,7 +2,7 @@
 """AI-assisted pull-request security triage.
 
 Reads Semgrep and Trivy SARIF reports, sends a compact finding summary to a
-local Ollama model or Ollama Cloud, and writes a Markdown comment for the pull request.
+Ollama Cloud model, and writes a Markdown comment for the pull request.
 Only standard-library modules are used.
 """
 
@@ -12,7 +12,6 @@ import argparse
 import json
 import os
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,9 +22,9 @@ from typing import Any
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 MESSAGE_LIMIT = 650
 MODEL_OUTPUT_LIMIT = 12000
-DEFAULT_HOST = "http://localhost:11434"
-DEFAULT_MODEL = "llama3.2"
 CLOUD_HOST = "https://ollama.com"
+DEFAULT_HOST = CLOUD_HOST
+DEFAULT_MODEL = "gpt-oss:20b-cloud"
 
 SYSTEM_PROMPT = """You are a senior DevSecOps engineer performing security triage for a pull request.
 You receive findings from a static analysis tool (Semgrep) and a container image scanner (Trivy).
@@ -182,33 +181,12 @@ def normalize_host(raw_host: str) -> str:
     if "://" not in host:
         host = f"http://{host}"
     parsed = urllib.parse.urlsplit(host)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ValueError(f"Invalid Ollama host: {raw_host!r}")
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError("Ollama Cloud requires an HTTPS API host.")
     path = parsed.path.rstrip("/")
     if path.endswith("/v1"):
         path = path[:-3]
     return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
-
-
-def wait_for_ollama(host: str, seconds: int) -> None:
-    """Wait until the Ollama API answers, or raise a clear error."""
-    deadline = time.monotonic() + max(seconds, 0)
-    last_error = "no response"
-    while True:
-        try:
-            with urllib.request.urlopen(f"{host}/api/tags", timeout=5) as response:
-                if response.status == 200:
-                    return
-                last_error = f"HTTP {response.status}"
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            last_error = str(getattr(error, "reason", error))
-
-        if time.monotonic() >= deadline:
-            raise RuntimeError(
-                f"Ollama is not reachable at {host} after waiting {seconds}s ({last_error}). "
-                "Start Ollama, pull the model, or set the OLLAMA_HOST variable."
-            )
-        time.sleep(3)
 
 
 def call_ollama(
@@ -219,7 +197,10 @@ def call_ollama(
     timeout: int,
     api_key: str = "",
 ) -> str:
-    """Call the Ollama chat API and return the assistant message."""
+    """Call the authenticated Ollama Cloud chat API."""
+    if not api_key.strip():
+        raise ValueError("OLLAMA_API_KEY is required for Ollama Cloud requests.")
+
     payload = {
         "model": model,
         "messages": [
@@ -230,8 +211,7 @@ def call_ollama(
         "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 1100},
     }
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
+    headers["Authorization"] = f"Bearer {api_key}"
     request = urllib.request.Request(
         f"{host}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
@@ -444,7 +424,7 @@ def build_prompt(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Send Semgrep and Trivy SARIF findings to Ollama and write a PR comment."
+        description="Send Semgrep and Trivy SARIF findings to Ollama Cloud and write a PR comment."
     )
     parser.add_argument("--semgrep", default="reports/semgrep.sarif", help="Semgrep SARIF path")
     parser.add_argument("--trivy", default="reports/trivy.sarif", help="Trivy SARIF path")
@@ -452,7 +432,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--host",
         default=os.environ.get("OLLAMA_HOST", DEFAULT_HOST),
-        help="Ollama base URL (env: OLLAMA_HOST)",
+        help="Ollama Cloud HTTPS API host (env: OLLAMA_HOST)",
     )
     parser.add_argument(
         "--model",
@@ -462,12 +442,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--timeout", type=int, default=300, help="Ollama request timeout in seconds")
     parser.add_argument(
         "--max-findings", type=int, default=20, help="Maximum findings sent to the model"
-    )
-    parser.add_argument(
-        "--wait-for-ollama",
-        type=int,
-        default=0,
-        help="Seconds to wait for a local Ollama API before giving up",
     )
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--pr-title", default="")
@@ -496,7 +470,7 @@ def main(argv: list[str] | None = None) -> int:
     ai_error = ""
     exit_code = 1 if errors else 0
     api_key = os.environ.get("OLLAMA_API_KEY", "")
-    provider = "Ollama Cloud" if api_key else "local Ollama"
+    provider = "Ollama Cloud"
 
     try:
         host = normalize_host(args.host)
@@ -506,8 +480,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if not ai_error and selected:
         try:
-            if args.wait_for_ollama:
-                wait_for_ollama(host, args.wait_for_ollama)
             prompt = build_prompt(
                 reports=reports,
                 selected=selected,

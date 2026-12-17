@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ConsumeSafe local demo setup on lightweight k3d.
-# Tested on Linux and macOS (including WSL2). Requires Docker, kubectl, helm, k3d, ollama, curl.
+# Tested on Linux and macOS (including WSL2). Requires Docker, kubectl, helm, k3d, curl, and Python 3.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,8 +10,10 @@ CLUSTER_NAME="${CLUSTER_NAME:-consumesafe-cluster}"
 RELEASE_NAME="${RELEASE_NAME:-consumesafe}"
 NAMESPACE="${NAMESPACE:-consumesafe}"
 APP_IMAGE="${APP_IMAGE:-consumesafe:local}"
-OLLAMA_MODEL="${OLLAMA_MODEL:-llama3.2}"
-OLLAMA_HOST="${OLLAMA_HOST:-http://localhost:11434}"
+K8SGPT_MODEL="${K8SGPT_MODEL:-gpt-oss:20b-cloud}"
+K8SGPT_BASE_URL="${K8SGPT_BASE_URL:-https://ollama.com/v1}"
+K8SGPT_CONFIG_PATH="${K8SGPT_CONFIG_PATH:-${HOME}/.config/k8sgpt/consumesafe.yaml}"
+OLLAMA_CLOUD_API_KEY="${OLLAMA_CLOUD_API_KEY:-}"
 KYVERNO_CHART_VERSION="${KYVERNO_CHART_VERSION:-3.4.1}"
 K8SGPT_VERSION="${K8SGPT_VERSION:-0.4.41}"
 FALCO_DRIVER="${FALCO_DRIVER:-modern_ebpf}"
@@ -35,7 +37,7 @@ mkdir -p "${REPORT_DIR}"
 require_tools() {
   local missing=""
   local tool
-  for tool in docker kubectl helm k3d ollama curl tar awk; do
+  for tool in docker kubectl helm k3d curl tar awk python3; do
     if ! command -v "${tool}" >/dev/null 2>&1; then
       missing="${missing} ${tool}"
     fi
@@ -49,7 +51,7 @@ Install hints:
   kubectl  https://kubernetes.io/docs/tasks/tools/
   helm     https://helm.sh/docs/intro/install/
   k3d      https://k3d.io/stable/#installation
-  ollama   https://ollama.com/download
+  python3  https://www.python.org/downloads/
 Then open a new terminal and run this script again.
 EOF
     exit 1
@@ -57,41 +59,6 @@ EOF
 
   if ! docker info >/dev/null 2>&1; then
     die "Docker is installed, but the Docker daemon is not running. Start Docker Desktop or dockerd first."
-  fi
-}
-
-ollama_is_up() {
-  curl -fsS --max-time 3 "${OLLAMA_HOST}/api/tags" >/dev/null 2>&1
-}
-
-ensure_ollama() {
-  if ! ollama_is_up; then
-    case "${OLLAMA_HOST}" in
-      http://localhost:*|http://127.0.0.1:*|http://0.0.0.0:*)
-        log "Starting Ollama in the background (log: reports/ollama.log)"
-        nohup ollama serve > "${REPORT_DIR}/ollama.log" 2>&1 &
-        local attempt
-        for attempt in $(seq 1 30); do
-          sleep 1
-          if ollama_is_up; then
-            break
-          fi
-        done
-        if ! ollama_is_up; then
-          die "Ollama did not start. Read ${REPORT_DIR}/ollama.log and try again."
-        fi
-        ;;
-      *)
-        die "Ollama is not reachable at ${OLLAMA_HOST}. Start it on that host, or use http://localhost:11434."
-        ;;
-    esac
-  fi
-
-  if ollama show "${OLLAMA_MODEL}" >/dev/null 2>&1; then
-    log "Ollama model ${OLLAMA_MODEL} is already available."
-  else
-    log "Pulling Ollama model ${OLLAMA_MODEL} (about 2 GB for llama3.2). This can take a few minutes."
-    ollama pull "${OLLAMA_MODEL}"
   fi
 }
 
@@ -253,20 +220,64 @@ ensure_k8sgpt() {
 }
 
 run_k8sgpt() {
-  log "Running K8sGPT analysis with Ollama model ${OLLAMA_MODEL}"
+  if [ -z "${OLLAMA_CLOUD_API_KEY}" ]; then
+    warn "Skipping K8sGPT Cloud analysis: set OLLAMA_CLOUD_API_KEY in this shell to enable it."
+    return
+  fi
+
   if ! ensure_k8sgpt; then
     warn "K8sGPT is not available. Skipping AI cluster analysis."
     return
   fi
 
-  if ! k8sgpt auth add --backend ollama --model "${OLLAMA_MODEL}" --baseurl "${OLLAMA_HOST}"; then
-    warn "k8sgpt auth add returned an error. Trying the analysis with the existing backend configuration."
-  fi
+  local config_dir
+  config_dir="$(dirname "${K8SGPT_CONFIG_PATH}")"
+  mkdir -p "${config_dir}"
+  chmod 700 "${config_dir}"
+  K8SGPT_CONFIG_PATH="${K8SGPT_CONFIG_PATH}" \
+  K8SGPT_MODEL="${K8SGPT_MODEL}" \
+  K8SGPT_BASE_URL="${K8SGPT_BASE_URL}" \
+  K8SGPT_VERSION="${K8SGPT_VERSION}" \
+  OLLAMA_CLOUD_API_KEY="${OLLAMA_CLOUD_API_KEY}" \
+    python3 - <<'PY'
+import json
+import os
 
-  if k8sgpt analyze --explain 2>&1 | tee "${REPORT_DIR}/k8sgpt-analyze.txt"; then
+config = {
+    "ai": {
+        "providers": [
+            {
+                "name": "openai",
+                "model": os.environ["K8SGPT_MODEL"],
+                "password": os.environ["OLLAMA_CLOUD_API_KEY"],
+                "baseurl": os.environ["K8SGPT_BASE_URL"],
+                "temperature": 0.7,
+                "topp": 0.5,
+                "topk": 50,
+                "maxtokens": 2048,
+            }
+        ],
+        "defaultprovider": "openai",
+    },
+    "version": os.environ["K8SGPT_VERSION"],
+}
+
+config_path = os.environ["K8SGPT_CONFIG_PATH"]
+flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+if hasattr(os, "O_NOFOLLOW"):
+    flags |= os.O_NOFOLLOW
+descriptor = os.open(config_path, flags, 0o600)
+os.fchmod(descriptor, 0o600)
+with os.fdopen(descriptor, "w", encoding="utf-8") as config_file:
+    json.dump(config, config_file)
+PY
+
+  log "Running K8sGPT analysis through Ollama Cloud model ${K8SGPT_MODEL}"
+
+  if k8sgpt --config "${K8SGPT_CONFIG_PATH}" analyze --explain 2>&1 | tee "${REPORT_DIR}/k8sgpt-analyze.txt"; then
     log "K8sGPT analysis saved to reports/k8sgpt-analyze.txt"
   else
-    warn "K8sGPT analysis failed. Confirm that Ollama is running and check reports/k8sgpt-analyze.txt."
+    warn "K8sGPT Cloud analysis failed. Check the API key, model availability, network, and reports/k8sgpt-analyze.txt."
   fi
 }
 
@@ -390,7 +401,6 @@ EOF
 }
 
 require_tools
-ensure_ollama
 ensure_cluster
 build_and_import_image
 add_helm_repos

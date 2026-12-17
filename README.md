@@ -10,9 +10,14 @@ and local automation that runs on an 8–16 GB laptop.
 
 ![ConsumeSafe application homepage](docs/screenshots/consumesafe-home.png)
 
-The app and Kubernetes demo run locally with open-source tools. GitHub Actions
-uses the Ollama Cloud API for optional PR triage and requires an API key;
-scanner metadata is sent to that hosted service. There is no Node.js build step.
+![Product suggestions for a short search query](docs/screenshots/consumesafe-search-recommendations.png)
+
+The app and Kubernetes demo run locally with open-source tools. K8sGPT sends
+cluster diagnostics to Ollama Cloud when its local-only `OLLAMA_CLOUD_API_KEY`
+is configured. GitHub Actions PR triage has a separate optional credential and
+never receives the local K8sGPT key. The web app's search and recommendations
+use the local catalog and do not receive an AI key. There is no Node.js build
+step.
 
 ## What is in the box
 
@@ -22,7 +27,7 @@ scanner metadata is sent to that hosted service. There is no Node.js build step.
 | CI/CD (`.github/workflows/devsecops.yml`) | Gitleaks, Semgrep, OWASP Dependency-Check, Docker build, Trivy, Syft, Cosign, GHCR push |
 | AI PR triage (`.github/workflows/ai-pr-triage.yml`) | Downloads scan SARIF after CI completes, sends scanner metadata to Ollama Cloud, and comments on the PR |
 | Helm chart (`charts/consumesafe/`) | Deployment, Service, ServiceAccount, catalog ConfigMap, liveness/readiness probes, strict security context, low requests/limits, default-deny NetworkPolicy |
-| Cluster hardening (`k8s/security/`) | Kyverno policies for privileged pods and Cosign signatures; K8sGPT + local Ollama CLI and optional Operator guide |
+| Cluster hardening (`k8s/security/`) | Kyverno policies for privileged pods and Cosign signatures; K8sGPT + Ollama Cloud and optional in-cluster Operator guide |
 | Local automation (`scripts/`) | `setup-local.sh`, `teardown-local.sh`, `ai_pr_triage.py` |
 | Monitoring (`k8s/monitoring/`) | Low-resource values for kube-prometheus-stack |
 
@@ -50,7 +55,7 @@ flowchart LR
   subgraph ai_actions["GitHub Actions - ai-pr-triage.yml"]
     direction TB
     triage["ai_pr_triage.py<br/>SARIF summarizer"]
-    ollama_cloud["Ollama Cloud API<br/>GitHub Actions secret"]
+    ollama_cloud["Ollama Cloud API<br/>separate Actions secret"]
     comment["Pull request comment"]
 
     ollama_cloud -.->|authenticated chat API| triage
@@ -60,26 +65,26 @@ flowchart LR
   semgrep -.->|SARIF artifact| triage
   trivy -.->|SARIF artifact| triage
   cosign -.->|signed digest| kyverno
-  ollama_local -.->|cluster diagnosis| k8sgpt
-
   subgraph k3d["k3d cluster - consumesafe-cluster (1 server, 0 agents)"]
     direction TB
     kyverno["Kyverno<br/>block privileged pods<br/>verify Cosign signatures"]
     netpol["NetworkPolicy<br/>default deny · HTTP in · DNS out"]
     app["ConsumeSafe<br/>distroless, non-root, read-only FS<br/>Deployment · Service · ConfigMap"]
     kubescape["Kubescape CLI<br/>NSA-CISA + CIS scans"]
-    k8sgpt["K8sGPT CLI + local Ollama<br/>analyze --explain"]
-    ollama_local["Local Ollama<br/>developer machine"]
     falco["Falco<br/>runtime threat detection"]
     obs["Prometheus + Grafana<br/>metrics and dashboards"]
 
     kyverno -->|admission| app
     netpol --> app
     kubescape -.->|posture scan| app
-    k8sgpt -.->|diagnose| app
     falco -.->|monitor| app
     obs -.->|scrape| app
   end
+
+  k8sgpt["K8sGPT CLI<br/>WSL host"]
+  ollama_k8sgpt["Ollama Cloud API<br/>local K8sGPT key"]
+  k8sgpt -->|analyze cluster| k3d
+  k8sgpt -->|HTTPS| ollama_k8sgpt
 ```
 
 On a pull request, the image is built and scanned but not pushed or signed. On a
@@ -192,10 +197,12 @@ curl -s "http://127.0.0.1:8080/health"
 - **RAM:** 8 GB minimum, 16 GB comfortable. The stack starts one k3d server and
   zero agents, disables Traefik, and uses low resource limits. Alertmanager is
   disabled in the monitoring profile.
-- **Tools on PATH:** `docker` (running), `kubectl`, `helm`, `k3d`, `ollama`, and
+- **Tools on PATH:** `docker` (running), `kubectl`, `helm`, `k3d`, `python3`, and
   `curl`. `kubescape` and `k8sgpt` CLIs are downloaded to your home directory by
   the setup script if they are missing.
-- **Ollama model:** `llama3.2` (~2 GB). The script pulls it when missing.
+- **AI diagnostics:** Ollama Cloud is optional. No local Ollama daemon or model
+  is installed or started. Set `OLLAMA_CLOUD_API_KEY` in the WSL shell to enable
+  K8sGPT analysis; otherwise setup logs a warning and continues without it.
 
 Install hints:
 
@@ -204,48 +211,64 @@ Install hints:
 curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
 # helm: https://helm.sh/docs/intro/install/
 # kubectl: https://kubernetes.io/docs/tasks/tools/
-# ollama: https://ollama.com/download
 ```
 
-### One-command setup
+### One-command setup (without cloud AI)
 
 ```bash
 ./scripts/setup-local.sh
 ```
 
+To enable cloud-backed K8sGPT diagnostics, use this instead of the command
+above. Enter the key without putting it in shell history:
+
+```bash
+read -rsp 'Ollama Cloud key for K8sGPT: ' OLLAMA_CLOUD_API_KEY
+printf '\n'
+export OLLAMA_CLOUD_API_KEY
+./scripts/setup-local.sh
+unset OLLAMA_CLOUD_API_KEY
+```
+
+The script writes K8sGPT's credential to
+`~/.config/k8sgpt/consumesafe.yaml` with owner-only permissions. It does not
+place the key in the repository, GitHub Actions, or the ConsumeSafe web
+container.
+
 The script performs these steps in order:
 
 1. Checks all prerequisites and that the Docker daemon is running.
-2. Starts Ollama locally if its API is not reachable, then pulls `llama3.2` if
-   missing.
-3. Creates the `consumesafe-cluster` k3d cluster (1 server, 0 agents, Traefik
+2. Creates the `consumesafe-cluster` k3d cluster (1 server, 0 agents, Traefik
    disabled) or reuses it if it already exists.
-4. Builds `consumesafe:local` from `app/Dockerfile` and imports it into k3d.
-5. Installs Kyverno into namespace `kyverno`, then applies the Kyverno policies.
+3. Builds `consumesafe:local` from `app/Dockerfile` and imports it into k3d.
+4. Installs Kyverno into namespace `kyverno`, then applies the Kyverno policies.
    The signature policy is applied only when `k8s/security/cosign.pub` contains
    your public key; otherwise the script applies only the privileged-pod policy
    and prints a warning. See [Enable the signature policy](#enable-the-signature-policy).
-6. Deploys the Helm chart into namespace `consumesafe`. This also applies the
+5. Deploys the Helm chart into namespace `consumesafe`. This also applies the
    NetworkPolicy and the read-only catalog ConfigMap.
-7. Runs `k8sgpt auth add --backend ollama ...` and `k8sgpt analyze --explain`,
-   saving the output to `reports/k8sgpt-analyze.txt`.
-8. Installs Falco in a lightweight profile (`falcosidekick` disabled, low
+6. Runs K8sGPT with the OpenAI-compatible Ollama Cloud endpoint when
+   `OLLAMA_CLOUD_API_KEY` is set; otherwise it explicitly skips AI analysis.
+   Output is saved to `reports/k8sgpt-analyze.txt`.
+7. Installs Falco in a lightweight profile (`falcosidekick` disabled, low
    requests/limits, modern eBPF driver in namespace `falco`).
-9. Installs Prometheus and Grafana with `k8s/monitoring/values-local.yaml` in
+8. Installs Prometheus and Grafana with `k8s/monitoring/values-local.yaml` in
    namespace `monitoring`.
-10. Installs the Kubescape CLI if needed and runs the NSA-CISA and CIS framework
-    scans, saving reports under `reports/`.
+9. Installs the Kubescape CLI if needed and runs the NSA-CISA and CIS framework
+   scans, saving reports under `reports/`.
 
 Runtime notes:
 
-- The first run pulls many images and the model, so it can take 15–30 minutes.
-  Later runs are much faster.
+- The first run pulls many images, so it can take 15–30 minutes. No local model
+  is downloaded.
+- K8sGPT sends cluster diagnostic data to Ollama Cloud. Do not enable it for
+  clusters whose metadata cannot leave your machine.
 - Falco needs eBPF support from the kernel. On some Docker Desktop or WSL2
   kernels it may not become ready. The script warns and continues so the web
   demo still works. Try `FALCO_DRIVER=modern_ebpf ./scripts/setup-local.sh` (the
   default) or run on a native Linux host.
 - Override defaults with environment variables: `CLUSTER_NAME`, `APP_IMAGE`,
-  `OLLAMA_MODEL` (for example `mistral` on a larger machine), `OLLAMA_HOST`,
+  `K8SGPT_MODEL`, `K8SGPT_BASE_URL`, `K8SGPT_CONFIG_PATH`,
   `KYVERNO_CHART_VERSION`, `K8SGPT_VERSION`, `FALCO_DRIVER`.
 
 ### Open the demo
@@ -427,10 +450,12 @@ the failure and the scan summary remains usable. The AI workflow checks out the
 trusted default branch rather than executing the PR's version of the triage
 script before it uses the API key.
 
-#### Ollama Cloud setup for GitHub Actions
+#### Optional Ollama Cloud setup for GitHub Actions
 
-Add `OLLAMA_API_KEY` under **Settings → Secrets and variables → Actions →
-Secrets**. Never put the key in the repository or a workflow variable.
+Only if you want AI-generated PR triage, add a dedicated `OLLAMA_API_KEY` under
+**Settings → Secrets and variables → Actions → Secrets**. Never reuse the
+local `OLLAMA_CLOUD_API_KEY` or put a key in the repository or a workflow
+variable.
 
 Set these under **Settings → Secrets and variables → Actions → Variables** if
 you want to override the defaults:
@@ -441,8 +466,9 @@ you want to override the defaults:
 | `OLLAMA_MODEL` | `gpt-oss:20b-cloud` | A model available to your Ollama Cloud account |
 
 GitHub Actions calls Ollama Cloud directly; it does not install Ollama or pull
-a model on the runner. Local development and K8sGPT continue to use local
-Ollama. Ollama lists currently available cloud models in its
+a model on the runner. Its `OLLAMA_API_KEY` secret is independent of the local
+WSL-only `OLLAMA_CLOUD_API_KEY` used by K8sGPT. Never copy the local key into
+GitHub Actions. Ollama lists available cloud models in its
 [cloud-model guide](https://ollama.com/blog/cloud-models).
 
 Add the API key with GitHub CLI (it prompts for the secret):
@@ -497,13 +523,18 @@ mkdir -p reports
 gh run list --workflow devsecops.yml --limit 5
 gh run download <run-id> -n semgrep-sarif -D reports
 gh run download <run-id> -n trivy-sarif -D reports
-ollama pull llama3.2
+# For this optional local PR-triage test, use a separate key, not the K8sGPT key.
+read -rsp 'Ollama Cloud key for local PR triage: ' OLLAMA_API_KEY
+printf '\n'
+export OLLAMA_API_KEY
 python scripts/ai_pr_triage.py \
   --semgrep reports/semgrep.sarif \
   --trivy reports/trivy.sarif \
   --output triage-comment.md \
-  --wait-for-ollama 60
+  --host https://ollama.com \
+  --model gpt-oss:20b-cloud
 cat triage-comment.md
+unset OLLAMA_API_KEY
 ```
 
 If there are no findings, the script writes the summary and skips the model.
@@ -523,7 +554,7 @@ variables → Actions → Secrets** (or with the `gh` commands).
 
 | Secret | Required? | What it is |
 | --- | --- | --- |
-| `OLLAMA_API_KEY` | **Required for cloud PR triage** | Ollama Cloud API key; used only by the separate AI triage workflow |
+| `OLLAMA_API_KEY` | Optional | A dedicated Ollama Cloud key only if you want the separate GitHub PR-triage workflow; never use the local K8sGPT key here |
 | `COSIGN_PRIVATE_KEY` | **Required for signing on `main`** | Full contents of the password-protected `cosign.key` file |
 | `COSIGN_PASSWORD` | **Required for signing on `main`** | Password that protects `cosign.key` |
 | `NVD_API_KEY` | Optional (recommended) | Free API key from nvd.nist.gov; speeds up OWASP Dependency-Check and avoids rate limits |
@@ -538,7 +569,8 @@ Manual steps:
 # 1. Generate a Cosign key pair. Pick a strong password when prompted.
 cosign generate-key-pair
 
-# 2. Add the cloud triage key. GitHub CLI prompts for the value.
+# 2. Optional: add a different key only if you want AI PR triage in Actions.
+#    Do not use the local OLLAMA_CLOUD_API_KEY here.
 gh secret set OLLAMA_API_KEY
 
 # 3. Add the two required repository secrets.
@@ -578,7 +610,7 @@ belongs in git.
 ### Optional GitHub variables
 
 ```bash
-# Defaults; override only if needed. OLLAMA_API_KEY is a secret, not a variable.
+# These variables apply only to GitHub PR triage. OLLAMA_API_KEY is a secret.
 gh variable set OLLAMA_MODEL --body "gpt-oss:20b-cloud"
 gh variable set OLLAMA_HOST --body "https://ollama.com"
 ```
@@ -597,8 +629,8 @@ gh variable set OLLAMA_HOST --body "https://ollama.com"
   registry images. Use the GHCR image flow to demonstrate it end to end.
 - **AI is advisory:** Semgrep, Trivy, OWASP, and Kyverno make the blocking
   decisions. The Ollama Cloud triage comment and local K8sGPT explanations help
-  a human understand the findings. Scanner metadata is sent to Ollama Cloud for
-  triage; review its data and account policies before enabling it.
+  a human understand the findings. Scanner metadata and, when enabled, cluster
+  diagnostics are sent to Ollama Cloud; review its data and account policies.
 - **Single replica:** the chart uses one replica to stay lightweight. Do not add
   a PodDisruptionBudget that would block node drains.
 
@@ -614,7 +646,7 @@ gh variable set OLLAMA_HOST --body "https://ollama.com"
   release.
 - **Added AI-assisted pull-request triage** that turns Semgrep and Trivy SARIF
   results into plain-English remediation steps and false-positive notes using
-  Ollama Cloud, while keeping local K8sGPT diagnostics on Ollama.
+  Ollama Cloud, plus optional cloud-backed K8sGPT cluster diagnostics.
 - **Hardened the cluster** with Kyverno policies that block privileged pods and
   verify Cosign signatures, default-deny NetworkPolicies, Falco runtime
   detection, Kubescape NSA/CISA and CIS scans, and K8sGPT plus a resource-capped
