@@ -17,16 +17,20 @@
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-filters" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="marker-shape">
+        <feTurbulence type="fractalNoise" baseFrequency="0 0.15" numOctaves="1" result="warp"/>
+        <feDisplacementMap in="SourceGraphic" in2="warp" xChannelSelector="R" yChannelSelector="G" scale="30"/>
+      </filter>
+    </defs>
+  </svg>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header" data-site-header data-menu-open="false">
     <div class="container header__inner">
       <a class="wordmark" href="#top" aria-label="ConsumeSafe home">
-        <svg class="wordmark__mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-          <path d="M16 2.5 27 6.6v8.7c0 6.6-4.4 11.5-11 14.2C9.4 26.8 5 21.9 5 15.3V6.6L16 2.5Z" fill="#2e5bff"/>
-          <path d="m10.6 15.8 3.6 3.6 7.2-7.4" fill="none" stroke="#fcfcfd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>ConsumeSafe</span>
+        <span class="wordmark__text">Consume<span class="realistic-marker-highlight">Safe</span></span>
       </a>
 
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>

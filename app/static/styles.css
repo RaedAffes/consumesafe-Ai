@@ -70,6 +70,13 @@ svg {
   max-width: 100%;
 }
 
+.svg-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 img {
   height: auto;
 }
@@ -377,6 +384,31 @@ section[id] {
   line-height: 1;
   letter-spacing: -0.035em;
   text-decoration: none;
+}
+
+.wordmark__text {
+  display: inline-block;
+}
+
+.realistic-marker-highlight {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  white-space: nowrap;
+}
+
+.realistic-marker-highlight::before {
+  position: absolute;
+  z-index: -1;
+  top: 0.2em;
+  left: -0.12em;
+  width: calc(100% + 0.24em);
+  height: 0.72em;
+  background-color: #ff6db7;
+  content: "";
+  filter: url("#marker-shape");
+  transform: rotate(-1.5deg);
+  pointer-events: none;
 }
 
 .wordmark__mark {

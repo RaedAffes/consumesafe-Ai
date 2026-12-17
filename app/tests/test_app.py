@@ -185,6 +185,13 @@ def test_index_renders_landing_page_without_query(client):
     body = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "Know what you buy. Choose local." in body
+    header = body.split("</header>", 1)[0]
+    assert (
+        '<span class="wordmark__text">Consume'
+        '<span class="realistic-marker-highlight">Safe</span></span>'
+    ) in header
+    assert "wordmark__mark" not in header
+    assert 'id="marker-shape"' in body
     for section_id in [
         'id="about"',
         'id="impact"',
