@@ -192,6 +192,12 @@ def test_index_renders_landing_page_without_query(client):
     ) in header
     assert "wordmark__mark" not in header
     assert 'id="marker-shape"' in body
+    footer = body.split("<footer", 1)[1]
+    assert (
+        '<span class="wordmark__text">Consume'
+        '<span class="realistic-marker-highlight">Safe</span></span>'
+    ) in footer
+    assert "wordmark__mark" not in footer
     for section_id in [
         'id="about"',
         'id="impact"',
