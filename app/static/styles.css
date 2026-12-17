@@ -394,6 +394,7 @@ section[id] {
   position: relative;
   display: inline-block;
   isolation: isolate;
+  margin-left: 0.22em;
   white-space: nowrap;
 }
 
