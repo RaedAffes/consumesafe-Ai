@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="basket-title">
+  <title id="basket-title">A woven market basket filled with Tunisian olive oil, bread, dates, and oranges.</title>
+  <defs>
+    <linearGradient id="basket-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7c67e"/>
+      <stop offset="0.58" stop-color="#ee9a66"/>
+      <stop offset="1" stop-color="#dd7556"/>
+    </linearGradient>
+    <linearGradient id="basket-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dca35f"/>
+      <stop offset="1" stop-color="#b7733a"/>
+    </linearGradient>
+    <linearGradient id="basket-oil" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d69025"/>
+      <stop offset="0.5" stop-color="#f8cb61"/>
+      <stop offset="1" stop-color="#bd761b"/>
+    </linearGradient>
+    <linearGradient id="basket-bread" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2c57d"/>
+      <stop offset="1" stop-color="#d4954c"/>
+    </linearGradient>
+    <pattern id="basket-weave" width="44" height="30" patternUnits="userSpaceOnUse">
+      <rect width="44" height="30" fill="#c2874a"/>
+      <rect x="0" y="0" width="22" height="14" rx="3" fill="#dca25f"/>
+      <rect x="22" y="15" width="22" height="14" rx="3" fill="#e3ad6b"/>
+      <path d="M0 15h44M22 0v30" stroke="#a86a35" stroke-width="3" opacity=".55"/>
+    </pattern>
+    <pattern id="basket-cloth" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="32" height="32" fill="#fbf4e6"/>
+      <rect width="16" height="32" fill="#2e5bff"/>
+      <rect x="8" width="4" height="32" fill="#f2b441"/>
+    </pattern>
+    <clipPath id="basket-clip">
+      <path d="M188 474H612L566 702C520 742 280 742 234 702Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#basket-bg)"/>
+  <circle cx="604" cy="164" r="172" fill="#ffe0a3" opacity=".55"/>
+  <circle cx="150" cy="150" r="86" fill="#fcfcfd" opacity=".14"/>
+  <path d="M0 640C140 604 262 618 382 630 506 642 650 604 800 620V800H0Z" fill="#b85a44" opacity=".34"/>
+  <path d="M94 800V344A306 306 0 0 1 706 344V800" fill="none" stroke="#fbe7cc" stroke-width="10" opacity=".36"/>
+  <path d="M130 800V350A270 270 0 0 1 670 350V800" fill="none" stroke="#fbe7cc" stroke-width="4" opacity=".24"/>
+  <rect x="0" y="0" width="800" height="800" fill="none"/>
+
+  <!-- Small tile accents in the background -->
+  <g opacity=".46" fill="#fcfcfd">
+    <circle cx="72" cy="430" r="7"/>
+    <circle cx="728" cy="392" r="7"/>
+    <circle cx="86" cy="466" r="4"/>
+    <circle cx="716" cy="428" r="4"/>
+  </g>
+
+  <!-- Ground shadow and olive branches behind the basket -->
+  <ellipse cx="400" cy="722" rx="288" ry="34" fill="#7a3122" opacity=".28"/>
+  <g fill="none" stroke="#3f6145" stroke-width="7" stroke-linecap="round">
+    <path d="M132 684C98 606 84 524 108 440"/>
+    <path d="M668 684C706 602 718 530 696 462"/>
+    <path d="M112 530c-30-6-50-22-64-48M104 490c24-14 38-34 44-60M698 542c30-4 52-18 66-42"/>
+  </g>
+  <g fill="#4f704b">
+    <ellipse cx="74" cy="590" rx="15" ry="38" transform="rotate(-44 74 590)"/>
+    <ellipse cx="104" cy="620" rx="14" ry="34" transform="rotate(24 104 620)"/>
+    <ellipse cx="64" cy="640" rx="13" ry="32" transform="rotate(-58 64 640)"/>
+    <ellipse cx="128" cy="570" rx="13" ry="32" transform="rotate(20 128 570)"/>
+    <ellipse cx="722" cy="594" rx="15" ry="38" transform="rotate(44 722 594)"/>
+    <ellipse cx="694" cy="624" rx="14" ry="34" transform="rotate(-24 694 624)"/>
+    <ellipse cx="736" cy="648" rx="13" ry="32" transform="rotate(58 736 648)"/>
+    <ellipse cx="674" cy="574" rx="13" ry="32" transform="rotate(-20 674 574)"/>
+  </g>
+  <g fill="#3c5b3d">
+    <circle cx="146" cy="652" r="12"/>
+    <circle cx="652" cy="660" r="11"/>
+    <circle cx="126" cy="600" r="9"/>
+  </g>
+
+  <!-- Basket handle -->
+  <path d="M258 480C258 232 542 232 542 480" fill="none" stroke="#8e5528" stroke-width="30" stroke-linecap="round"/>
+  <path d="M258 480C258 232 542 232 542 480" fill="none" stroke="#c88d50" stroke-width="9" stroke-linecap="round" stroke-dasharray="26 18"/>
+
+  <!-- Basket body -->
+  <path d="M188 474H612L566 702C520 742 280 742 234 702Z" fill="url(#basket-body)"/>
+  <g clip-path="url(#basket-clip)">
+    <rect x="180" y="470" width="440" height="290" fill="url(#basket-weave)" opacity=".82"/>
+    <path d="M188 474H612L566 702C520 742 280 742 234 702Z" fill="none" stroke="#8e5528" stroke-width="18" opacity=".6"/>
+    <path d="M212 508C286 534 514 534 590 508" fill="none" stroke="#7f4b24" stroke-width="8" opacity=".35"/>
+    <path d="M226 678C288 712 512 712 574 678" fill="none" stroke="#f2c68a" stroke-width="8" opacity=".3"/>
+  </g>
+
+  <!-- Bread -->
+  <g transform="rotate(-17 350 356)">
+    <rect x="306" y="196" width="94" height="348" rx="47" fill="url(#basket-bread)"/>
+    <path d="M326 244c24 12 44 12 62 0M320 302c28 14 52 14 72 0M320 362c28 14 52 14 72 0M328 422c22 11 40 11 56 0" fill="none" stroke="#b9783a" stroke-width="8" stroke-linecap="round" opacity=".72"/>
+    <path d="M342 220c0 72 0 180 0 264" fill="none" stroke="#fbe0b5" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+  </g>
+
+  <!-- Olive oil bottle -->
+  <g>
+    <rect x="500" y="268" width="26" height="18" rx="5" fill="#d8a25a"/>
+    <rect x="490" y="282" width="46" height="18" rx="7" fill="#2b211c"/>
+    <rect x="496" y="298" width="34" height="58" rx="9" fill="#e5ad42"/>
+    <rect x="458" y="342" width="110" height="196" rx="30" fill="url(#basket-oil)"/>
+    <rect x="472" y="356" width="14" height="152" rx="7" fill="#fcfcfd" opacity=".32"/>
+    <rect x="476" y="388" width="74" height="94" rx="9" fill="#fbf5e8"/>
+    <rect x="476" y="462" width="74" height="14" rx="4" fill="#2e5bff"/>
+    <path d="M512 444c-9-22-26-30-32-48 18 2 30 12 34 28 6-22 22-34 42-36-6 24-20 40-44 56Z" fill="#4f7a54"/>
+    <circle cx="496" cy="422" r="7" fill="#3c5f42"/>
+    <circle cx="532" cy="414" r="7" fill="#3c5f42"/>
+  </g>
+
+  <!-- Oranges and dates tucked beside the bottle -->
+  <g>
+    <circle cx="602" cy="452" r="42" fill="#f28c38"/>
+    <circle cx="650" cy="474" r="34" fill="#e77e2f"/>
+    <path d="M602 412c2-14 10-24 24-30" fill="none" stroke="#3c5f42" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="630" cy="386" rx="20" ry="9" transform="rotate(-26 630 386)" fill="#5e7b50"/>
+    <circle cx="590" cy="442" r="8" fill="#ffd08a" opacity=".6"/>
+  </g>
+  <g fill="#5a2f18">
+    <ellipse cx="238" cy="446" rx="26" ry="15" transform="rotate(-22 238 446)"/>
+    <ellipse cx="270" cy="430" rx="26" ry="15" transform="rotate(16 270 430)"/>
+    <ellipse cx="296" cy="454" rx="25" ry="14" transform="rotate(30 296 454)"/>
+    <ellipse cx="256" cy="466" rx="24" ry="14" transform="rotate(8 256 466)"/>
+  </g>
+
+  <!-- Woven front rim, drawn over the items so they sit inside -->
+  <rect x="170" y="454" width="460" height="40" rx="20" fill="#e3ab66"/>
+  <path d="M196 464H604" stroke="#f8d49f" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+  <path d="M204 482H596" stroke="#a86a35" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  <g fill="#b7733a">
+    <circle cx="230" cy="474" r="5"/>
+    <circle cx="320" cy="474" r="5"/>
+    <circle cx="410" cy="474" r="5"/>
+    <circle cx="500" cy="474" r="5"/>
+    <circle cx="580" cy="474" r="5"/>
+  </g>
+
+  <!-- Striped cloth draped over the front -->
+  <path d="M404 486H536L522 688C492 708 452 708 424 688Z" fill="url(#basket-cloth)"/>
+  <path d="M404 486H536" stroke="#bfe0ff" stroke-width="6" opacity=".5"/>
+  <path d="M424 688c30 16 70 16 98 0" fill="none" stroke="#1637a8" stroke-width="8" opacity=".55"/>
+
+  <!-- Foreground orange and loose olives -->
+  <g>
+    <ellipse cx="640" cy="738" rx="58" ry="16" fill="#7a3122" opacity=".24"/>
+    <circle cx="628" cy="700" r="42" fill="#ef8436"/>
+    <circle cx="614" cy="684" r="9" fill="#ffd08a" opacity=".6"/>
+    <path d="M628 660c2-12 10-20 22-25" fill="none" stroke="#3c5f42" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="654" cy="636" rx="19" ry="9" transform="rotate(-24 654 636)" fill="#5e7b50"/>
+    <ellipse cx="170" cy="744" rx="20" ry="13" transform="rotate(-20 170 744)" fill="#3f5f3f"/>
+    <ellipse cx="204" cy="754" rx="18" ry="12" transform="rotate(26 204 754)" fill="#4d7048"/>
+  </g>
+</svg>

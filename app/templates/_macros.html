@@ -1,0 +1,60 @@
+{% macro render_results(result) -%}
+<div class="results-panel__head">
+  <div>
+    <p class="eyebrow">Check result</p>
+    <h2 class="results-title" tabindex="-1" data-results-title>Results for &ldquo;{{ result.query }}&rdquo;</h2>
+  </div>
+  {% if result.count %}
+  <p class="results-summary" data-results-summary>
+    {{ result.count }} match{{ 'es' if result.count != 1 else '' }}
+    {% if result.boycott_count %}
+    &middot; <strong>{{ result.boycott_count }} listed for boycott</strong>
+    {% else %}
+    &middot; none listed for boycott
+    {% endif %}
+  </p>
+  {% else %}
+  <p class="results-summary" data-results-summary>No match in the local catalog.</p>
+  {% endif %}
+</div>
+
+{% if result.results %}
+<div class="results-grid">
+  {% for item in result.results %}
+  <article class="result-card {{ 'result-card--boycotted' if item.is_boycotted else 'result-card--safe' }}">
+    <div class="result-card__top">
+      <span class="badge {{ 'badge--boycott' if item.is_boycotted else 'badge--safe' }}">
+        {{ 'Boycotted' if item.is_boycotted else 'Safe' }}
+      </span>
+      <span class="result-card__category">{{ item.category }}</span>
+    </div>
+    <h3 class="result-card__name">{{ item.name }}</h3>
+    <p class="result-card__brand">{{ item.brand }}</p>
+
+    {% if item.is_boycotted %}
+    {% if item.reason %}
+    <p class="result-card__reason"><span class="result-card__label">Why it is listed</span>{{ item.reason }}</p>
+    {% endif %}
+    {% if item.alternative %}
+    <div class="alternative">
+      <p class="alternative__eyebrow">Try a Tunisian alternative</p>
+      <h4 class="alternative__name">{{ item.alternative.name }}</h4>
+      <p class="alternative__brand">{{ item.alternative.brand }}</p>
+      <p class="alternative__description">{{ item.alternative.description }}</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="result-card__reason">{{ item.note or 'Not on the boycott list in this catalog.' }}</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h3 class="empty-state__title">We could not find &ldquo;{{ result.query }}&rdquo;.</h3>
+  <p>That does not mean the product is safe. It only means this local catalog has no match yet. Check the official BDS list before you buy, and ask the project team to add the product.</p>
+</div>
+{% endif %}
+
+<p class="results-disclaimer">{{ result.disclaimer }}</p>
+{%- endmacro %}

@@ -1,0 +1,86 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: consumesafe-disallow-privileged-pods
+  annotations:
+    policies.kyverno.io/title: Disallow privileged pods
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Privileged containers receive almost all host permissions and weaken pod
+      isolation. This policy rejects any workload in the ConsumeSafe cluster
+      that sets securityContext.privileged to true.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: deny-privileged-containers
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - falco
+                - monitoring
+      validate:
+        message: >-
+          Privileged containers are not allowed. Remove securityContext.privileged
+          or set it to false.
+        pattern:
+          spec:
+            containers:
+              - "=(securityContext)":
+                  "=(privileged)": "false"
+            "=(initContainers)":
+              - "=(securityContext)":
+                  "=(privileged)": "false"
+            "=(ephemeralContainers)":
+              - "=(securityContext)":
+                  "=(privileged)": "false"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: consumesafe-verify-image-signatures
+  annotations:
+    policies.kyverno.io/title: Verify ConsumeSafe image signatures
+    policies.kyverno.io/category: Software Supply Chain Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Requires every ConsumeSafe image pulled from GHCR to carry a valid Sigstore
+      Cosign signature made with the matching private key. Replace the
+      placeholder below with the contents of your cosign.pub file.
+      Locally imported images (for example consumesafe:local) do not match this
+      image reference pattern and stay usable for offline development.
+spec:
+  validationFailureAction: Enforce
+  background: false
+  failurePolicy: Fail
+  rules:
+    - name: verify-consumesafe-ghcr-images
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - imageReferences:
+            - "ghcr.io/*/consumesafe*"
+          attestors:
+            - entries:
+                - keys:
+                    publicKeys: |-
+                      REPLACE_WITH_YOUR_COSIGN_PUBLIC_KEY
+          mutateDigest: true
+          verifyDigest: true
+          required: true

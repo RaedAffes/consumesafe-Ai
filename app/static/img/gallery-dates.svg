@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-labelledby="dates-title">
+  <title id="dates-title">A ceramic bowl filled with amber Deglet Nour dates beside a palm leaf.</title>
+  <defs>
+    <linearGradient id="date-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf0dc"/>
+      <stop offset="1" stop-color="#f1dcbd"/>
+    </linearGradient>
+    <linearGradient id="date-table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3c59d"/>
+      <stop offset="1" stop-color="#cfa77d"/>
+    </linearGradient>
+    <linearGradient id="date-fruit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a6602f"/>
+      <stop offset="0.55" stop-color="#743b1c"/>
+      <stop offset="1" stop-color="#4d2513"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#date-bg)"/>
+  <circle cx="512" cy="110" r="136" fill="#f2b441" opacity=".42"/>
+  <path d="M0 326C130 300 240 314 352 318 460 322 552 300 640 310V480H0Z" fill="url(#date-table)"/>
+  <path d="M0 370C170 348 292 360 408 362 502 364 580 350 640 352V480H0Z" fill="#bb8b5e" opacity=".35"/>
+
+  <!-- Palm leaf sweeping in from the top left -->
+  <g fill="none" stroke="#3f6145" stroke-linecap="round">
+    <path d="M-10 58C96 78 176 132 236 226" stroke-width="7"/>
+    <path d="M40 68C58 100 60 128 50 160M76 80C100 108 110 138 104 172M114 98C142 122 158 152 154 190M152 122C180 144 200 174 200 210M190 150C214 168 232 194 236 226" stroke-width="5"/>
+    <path d="M40 68C22 92 8 108-2 114M76 80C52 94 34 100 18 100M114 98C88 106 68 108 52 104M152 122C126 126 104 124 88 118" stroke-width="5"/>
+  </g>
+
+  <!-- Loose dates and a small linen cloth -->
+  <path d="M38 390 250 350 298 430 70 468Z" fill="#f7f0e4" opacity=".9"/>
+  <path d="M70 468 298 430" fill="none" stroke="#b9c9ff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+
+  <!-- Bowl shadow -->
+  <ellipse cx="356" cy="424" rx="176" ry="18" fill="#6c4a2c" opacity=".24"/>
+
+  <!-- Dates piled in the bowl -->
+  <g fill="url(#date-fruit)">
+    <ellipse cx="286" cy="268" rx="48" ry="25" transform="rotate(-30 286 268)"/>
+    <ellipse cx="362" cy="246" rx="48" ry="25" transform="rotate(18 362 246)"/>
+    <ellipse cx="432" cy="274" rx="46" ry="24" transform="rotate(34 432 274)"/>
+    <ellipse cx="250" cy="310" rx="45" ry="23" transform="rotate(14 250 310)"/>
+    <ellipse cx="320" cy="300" rx="50" ry="26" transform="rotate(-12 320 300)"/>
+    <ellipse cx="398" cy="306" rx="50" ry="25" transform="rotate(8 398 306)"/>
+    <ellipse cx="464" cy="318" rx="44" ry="23" transform="rotate(-18 464 318)"/>
+    <ellipse cx="358" cy="334" rx="46" ry="23" transform="rotate(20 358 334)"/>
+  </g>
+  <g fill="none" stroke="#d49a63" stroke-width="4" stroke-linecap="round" opacity=".72">
+    <path d="M262 258c18-14 40-18 60-10M348 236c18-8 38-6 54 6M418 266c18-4 34 2 46 16M238 304c14-10 32-14 48-8M310 290c16-10 36-12 54-4M388 300c18-6 36-2 50 8M454 314c14-8 30-10 44-4M350 326c14-8 32-10 48-2"/>
+  </g>
+  <g fill="#f1c68e" opacity=".42">
+    <ellipse cx="280" cy="262" rx="9" ry="4" transform="rotate(-30 280 262)"/>
+    <ellipse cx="356" cy="240" rx="9" ry="4" transform="rotate(18 356 240)"/>
+    <ellipse cx="314" cy="294" rx="10" ry="4" transform="rotate(-12 314 294)"/>
+  </g>
+
+  <!-- Ceramic bowl -->
+  <path d="M180 334H532C514 396 440 442 356 442 272 442 198 396 180 334Z" fill="#2e5bff"/>
+  <ellipse cx="356" cy="334" rx="176" ry="24" fill="#5a7dff"/>
+  <path d="M210 372C246 410 306 426 356 426 406 426 466 410 502 372" fill="none" stroke="#fcfcfd" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+  <g fill="#f2b441">
+    <path d="M244 384l12-12 12 12-12 12Z"/>
+    <path d="M356 410l14-14 14 14-14 14Z"/>
+    <path d="M452 384l12-12 12 12-12 12Z"/>
+    <circle cx="300" cy="402" r="5"/>
+    <circle cx="412" cy="402" r="5"/>
+  </g>
+
+  <!-- A date on the cloth, front left -->
+  <g transform="rotate(-18 118 424)">
+    <ellipse cx="118" cy="424" rx="46" ry="24" fill="url(#date-fruit)"/>
+    <path d="M82 414c20-12 48-14 70-4" fill="none" stroke="#d49a63" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  </g>
+</svg>

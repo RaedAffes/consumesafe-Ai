@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "consumesafe.fullname" . }}-catalog
+  labels:
+    {{- include "consumesafe.labels" . | nindent 4 }}
+data:
+  products.json: |-
+{{ .Files.Get "files/products.json" | indent 4 }}

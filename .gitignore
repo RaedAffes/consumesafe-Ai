@@ -1,0 +1,37 @@
+# Secrets and local keys - never commit these
+.env
+.env.*
+!.env.example
+*.key
+cosign.key
+*.p12
+*.pfx
+kubeconfig
+kubeconfig.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local reports and generated triage output
+reports/
+triage-comment.md
+sbom.spdx.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# JVM crash dumps
+hs_err_pid*.log
+replay_pid*.log

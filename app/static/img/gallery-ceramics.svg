@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-labelledby="ceramics-title">
+  <title id="ceramics-title">Hand-painted Nabeul ceramic plates and bowls with blue, yellow, and terracotta patterns.</title>
+  <defs>
+    <linearGradient id="cer-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef3ff"/>
+      <stop offset="1" stop-color="#dfe8fb"/>
+    </linearGradient>
+    <linearGradient id="cer-table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a67b"/>
+      <stop offset="1" stop-color="#a97e55"/>
+    </linearGradient>
+    <pattern id="cer-stripes" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="13" height="26" fill="#2e5bff"/>
+      <rect x="13" width="13" height="26" fill="#fcfcfd"/>
+    </pattern>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#cer-bg)"/>
+  <path d="M126 400V228A194 194 0 0 1 514 228V400Z" fill="#f8f4ea"/>
+  <path d="M156 400V236A164 164 0 0 1 484 236V400Z" fill="#eef3ff"/>
+  <rect x="0" y="386" width="640" height="94" fill="url(#cer-table)"/>
+  <rect x="0" y="386" width="640" height="10" fill="#dab98e"/>
+
+  <!-- Hanging plates on the wall -->
+  <g>
+    <circle cx="254" cy="186" r="54" fill="#fcfcfd"/>
+    <circle cx="254" cy="186" r="48" fill="#f2b441"/>
+    <circle cx="254" cy="186" r="35" fill="none" stroke="#2e5bff" stroke-width="5"/>
+    <circle cx="254" cy="186" r="18" fill="#2e5bff"/>
+    <path d="M254 156l8 18 18 2-14 12 4 18-16-10-16 10 4-18-14-12 18-2Z" fill="#fcfcfd"/>
+    <circle cx="254" cy="72" r="5" fill="#a97e55"/>
+  </g>
+  <g>
+    <circle cx="392" cy="174" r="46" fill="#fcfcfd"/>
+    <circle cx="392" cy="174" r="40" fill="#2e5bff"/>
+    <circle cx="392" cy="174" r="29" fill="none" stroke="#fcfcfd" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/>
+    <path d="M392 152l10 22 24 2-18 16 5 24-21-13-21 13 5-24-18-16 24-2Z" fill="#f2b441"/>
+    <circle cx="392" cy="72" r="5" fill="#a97e55"/>
+  </g>
+
+  <!-- Large foreground platter, leaning upright -->
+  <g>
+    <ellipse cx="228" cy="416" rx="150" ry="18" fill="#5d3d22" opacity=".26"/>
+    <circle cx="228" cy="300" r="128" fill="#fcfcfd"/>
+    <circle cx="228" cy="300" r="117" fill="#f2b441"/>
+    <circle cx="228" cy="300" r="101" fill="#2e5bff"/>
+    <circle cx="228" cy="300" r="86" fill="none" stroke="#fcfcfd" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>
+    <path d="M228 224l27 46 52 6-39 36 11 53-51-29-51 29 11-53-39-36 52-6Z" fill="#fcfcfd"/>
+    <circle cx="228" cy="300" r="23" fill="#e16a3d"/>
+    <circle cx="228" cy="300" r="11" fill="#f2b441"/>
+    <g fill="#b84f2b">
+      <circle cx="228" cy="212" r="7"/>
+      <circle cx="316" cy="300" r="7"/>
+      <circle cx="140" cy="300" r="7"/>
+      <circle cx="228" cy="388" r="7"/>
+    </g>
+  </g>
+
+  <!-- Small side bowl -->
+  <g>
+    <ellipse cx="474" cy="420" rx="104" ry="14" fill="#5d3d22" opacity=".26"/>
+    <g fill="#b84f2b">
+      <circle cx="442" cy="356" r="19"/>
+      <circle cx="480" cy="350" r="21"/>
+      <circle cx="514" cy="362" r="18"/>
+    </g>
+    <path d="M386 372H556C546 412 510 436 470 436 430 436 396 412 386 372Z" fill="#fcfcfd"/>
+    <rect x="388" y="380" width="166" height="14" fill="url(#cer-stripes)"/>
+    <path d="M408 408c30 20 96 22 126 0" fill="none" stroke="#2e5bff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="471" cy="372" rx="85" ry="13" fill="#e8d4b2"/>
+  </g>
+
+  <!-- Tiny decorative tile on the table front -->
+  <g transform="translate(60 442) rotate(-8)">
+    <rect width="62" height="26" rx="4" fill="#2e5bff"/>
+    <path d="M31 3 53 13 31 23 9 13Z" fill="none" stroke="#f2b441" stroke-width="3"/>
+    <circle cx="31" cy="13" r="4" fill="#fcfcfd"/>
+  </g>
+</svg>

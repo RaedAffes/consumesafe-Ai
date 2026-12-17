@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-labelledby="coffee-title">
+  <title id="coffee-title">A white coffee cup with crema beside a copper coffee pot and scattered roasted coffee beans.</title>
+  <defs>
+    <linearGradient id="cof-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7e9d5"/>
+      <stop offset="1" stop-color="#e8cfb0"/>
+    </linearGradient>
+    <linearGradient id="cof-table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6c4630"/>
+      <stop offset="1" stop-color="#432a1d"/>
+    </linearGradient>
+    <linearGradient id="cof-copper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9d4b23"/>
+      <stop offset="0.45" stop-color="#e08c4d"/>
+      <stop offset="1" stop-color="#8e3e1d"/>
+    </linearGradient>
+    <linearGradient id="cof-cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fcfcfd"/>
+      <stop offset="1" stop-color="#dedad3"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#cof-bg)"/>
+  <circle cx="510" cy="122" r="150" fill="#fff7ea" opacity=".7"/>
+  <path d="M0 308C124 292 230 304 338 306 448 308 546 294 640 302V480H0Z" fill="url(#cof-table)"/>
+  <path d="M0 344C160 326 300 342 430 344 520 346 586 338 640 340V480H0Z" fill="#2e1b12" opacity=".32"/>
+
+  <!-- Copper coffee pot -->
+  <g>
+    <ellipse cx="180" cy="424" rx="92" ry="14" fill="#1e120d" opacity=".42"/>
+    <path d="M104 348C104 398 134 428 180 428 226 428 256 398 256 348Z" fill="url(#cof-copper)"/>
+    <rect x="142" y="302" width="76" height="50" rx="10" fill="#c26b37"/>
+    <path d="M142 302c0-26 18-44 38-44s38 18 38 44Z" fill="#d98545"/>
+    <rect x="172" y="236" width="16" height="28" rx="6" fill="#763716"/>
+    <circle cx="180" cy="232" r="11" fill="#f2b441"/>
+    <path d="M252 346c50 12 52 64 4 78l-8-14c28-8 30-38 6-46Z" fill="#b95f2e"/>
+    <path d="M110 340c40 16 100 16 140 0" fill="none" stroke="#f8c37f" stroke-width="5" opacity=".42" stroke-linecap="round"/>
+    <path d="M128 360 138 398" stroke="#fcfcfd" stroke-width="7" stroke-linecap="round" opacity=".3"/>
+    <path d="M180 258v20M166 268h28" stroke="#f2b441" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <!-- Steam -->
+  <g fill="none" stroke="#fffaf2" stroke-width="7" stroke-linecap="round" opacity=".62">
+    <path d="M406 268c-22-28 20-42 0-74-10-16-4-28 6-38"/>
+    <path d="M458 278c-18-24 16-38 0-64-8-14-2-24 6-32"/>
+    <path d="M360 286c-14-18 10-30 0-50"/>
+  </g>
+
+  <!-- Saucer and cup -->
+  <g>
+    <ellipse cx="408" cy="408" rx="152" ry="26" fill="#1e120d" opacity=".42"/>
+    <ellipse cx="408" cy="392" rx="144" ry="28" fill="#e9e4dc"/>
+    <ellipse cx="408" cy="388" rx="144" ry="28" fill="#fbf7f0"/>
+    <ellipse cx="408" cy="390" rx="96" ry="16" fill="#d8d1c5" opacity=".55"/>
+    <path d="M494 326c57-4 58 60-4 58" fill="none" stroke="#fbf7f0" stroke-width="16" stroke-linecap="round"/>
+    <path d="M494 326c57-4 58 60-4 58" fill="none" stroke="#d8d1c5" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+    <path d="M310 302H506L486 370C481 393 462 404 408 404 354 404 335 393 330 370Z" fill="url(#cof-cup)"/>
+    <ellipse cx="408" cy="302" rx="98" ry="24" fill="#fbf7f0"/>
+    <ellipse cx="408" cy="306" rx="84" ry="18" fill="#5b2f18"/>
+    <ellipse cx="408" cy="305" rx="68" ry="13" fill="#b97943"/>
+    <path d="M362 304c24-10 68-10 92 0" fill="none" stroke="#e4b27e" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    <path d="M334 352c36 18 112 20 148 0" fill="none" stroke="#2e5bff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M340 338c34 16 102 18 136 0" fill="none" stroke="#f2b441" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Roasted beans scattered on the table -->
+  <g fill="#3a2014">
+    <g transform="translate(300 438) rotate(-24)"><ellipse rx="18" ry="11"/><path d="M-14 0C-5-6 5 6 14 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(342 454) rotate(18)"><ellipse rx="17" ry="10"/><path d="M-13 0C-5-5 5 5 13 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(270 460) rotate(38)"><ellipse rx="16" ry="10"/><path d="M-12 0C-4-5 4 5 12 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(566 450) rotate(-14)"><ellipse rx="18" ry="11"/><path d="M-14 0C-5-6 5 6 14 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(604 428) rotate(30)"><ellipse rx="16" ry="10"/><path d="M-12 0C-4-5 4 5 12 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(238 430) rotate(-40)"><ellipse rx="16" ry="10"/><path d="M-12 0C-4-5 4 5 12 0" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></g>
+  </g>
+
+  <!-- A cinnamon stick and a star anise -->
+  <g>
+    <rect x="60" y="418" width="92" height="16" rx="8" transform="rotate(-14 60 418)" fill="#a45a31"/>
+    <path d="M72 420l80-20" stroke="#d38a56" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    <g transform="translate(548 388)">
+      <path d="M0-22 6-7 22-7 10 3 14 19 0 10-14 19-10 3-22-7-6-7Z" fill="#6b3a1f"/>
+      <circle r="4" fill="#d8a25a"/>
+    </g>
+  </g>
+</svg>

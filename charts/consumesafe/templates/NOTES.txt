@@ -1,0 +1,19 @@
+ConsumeSafe is being deployed to namespace "{{ .Release.Namespace }}".
+
+1. Wait for the rollout:
+   kubectl rollout status deployment/{{ include "consumesafe.fullname" . }} -n {{ .Release.Namespace }} --timeout=120s
+
+2. Open the app on your machine:
+   kubectl port-forward svc/{{ include "consumesafe.fullname" . }} 8080:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+   Then open http://127.0.0.1:8080
+
+3. Check health from another terminal:
+   curl -s http://127.0.0.1:8080/health
+
+4. Verify the hardening:
+   kubectl get networkpolicy -n {{ .Release.Namespace }}
+   kubectl get clusterpolicy
+
+Image: {{ .Values.image.repository }}:{{ .Values.image.tag }}{{ if .Values.image.digest }} (digest {{ .Values.image.digest }}){{ end }}
+The default local image is built with "docker build -t consumesafe:local app" and imported into k3d.
+Signed GHCR images are verified by Kyverno only after k8s/security/cosign.pub contains your public key.

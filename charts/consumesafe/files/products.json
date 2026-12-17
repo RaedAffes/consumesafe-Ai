@@ -1,0 +1,412 @@
+{
+  "metadata": {
+    "name": "ConsumeSafe local catalog",
+    "version": "1.0.0",
+    "updated": "2026-12-12",
+    "disclaimer": "Sample, community-maintained catalog for demonstration. Boycott status can change. Verify with the BDS National Committee and official sources before you act. A listing is not an independent legal or factual finding.",
+    "sources": [
+      {
+        "id": "bnc",
+        "name": "BDS National Committee — Guide to BDS Boycott & Pressure Corporate Priority Targeting",
+        "url": "https://bdsmovement.net/Guide-to-BDS-Boycott"
+      },
+      {
+        "id": "whoprofits",
+        "name": "Who Profits — occupation economy database",
+        "url": "https://whoprofits.org/"
+      },
+      {
+        "id": "local",
+        "name": "Tunisian producer and retailer labels (sample review)",
+        "url": "https://www.commerce.gov.tn/"
+      },
+      {
+        "id": "community",
+        "name": "ConsumeSafe community corrections and local listings",
+        "url": "https://bdsmovement.net/"
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "coca-cola",
+      "name": "Coca-Cola",
+      "brand": "The Coca-Cola Company",
+      "aliases": ["coke", "coca cola", "coca-cola", "كوكاكولا"],
+      "category": "Beverages",
+      "status": "boycotted",
+      "reason": "BDS National Committee consumer boycott target. The campaign cites Coca-Cola's factory in the illegal Atarot settlement and its role in Israel's occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Boga Cola",
+        "brand": "Boga",
+        "description": "Tunisian-made cola from Boga, a local soft-drink brand. A direct swap for the classic taste."
+      }
+    },
+    {
+      "id": "pepsi",
+      "name": "Pepsi",
+      "brand": "PepsiCo",
+      "aliases": ["pepsi", "pepsico", "بيبسي"],
+      "category": "Beverages",
+      "status": "boycotted",
+      "reason": "PepsiCo is a BDS organic boycott target over its business ties and operations linked to Israel's occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Boga Cola",
+        "brand": "Boga",
+        "description": "Tunisian-made cola from Boga, a local soft-drink brand. A direct swap for the classic taste."
+      }
+    },
+    {
+      "id": "fanta-orange",
+      "name": "Fanta Orange",
+      "brand": "The Coca-Cola Company",
+      "aliases": ["fanta", "fanta orange", "orange soda"],
+      "category": "Beverages",
+      "status": "boycotted",
+      "reason": "Coca-Cola brand. The BDS National Committee lists Coca-Cola as a priority consumer boycott target.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Boga Orange",
+        "brand": "Boga",
+        "description": "Tunisian orange soda from Boga. A bright, fizzy local swap for Fanta."
+      }
+    },
+    {
+      "id": "sprite",
+      "name": "Sprite",
+      "brand": "The Coca-Cola Company",
+      "aliases": ["sprite", "lemon lime soda"],
+      "category": "Beverages",
+      "status": "boycotted",
+      "reason": "Coca-Cola brand. The BDS National Committee lists Coca-Cola as a priority consumer boycott target.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Boga Limonade",
+        "brand": "Boga",
+        "description": "Tunisian lemon-lime soda from Boga. Crisp, cold, and locally made."
+      }
+    },
+    {
+      "id": "nescafe-classic",
+      "name": "Nescafé Classic",
+      "brand": "Nestlé",
+      "aliases": ["nescafe", "nescafé", "nescafe classic", "instant coffee"],
+      "category": "Coffee",
+      "status": "boycotted",
+      "reason": "Nestlé is a long-standing BDS consumer boycott target over its ownership of Israeli food company Osem and operations linked to the occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Café Bondin",
+        "brand": "Cafés Bondin",
+        "description": "Tunisian coffee roasted in Tunis since 1910. Buy it ground or in beans and brew a fresh cup at home."
+      }
+    },
+    {
+      "id": "kitkat",
+      "name": "KitKat",
+      "brand": "Nestlé",
+      "aliases": ["kitkat", "kit kat", "chocolate bar"],
+      "category": "Snacks",
+      "status": "boycotted",
+      "reason": "Nestlé brand. Nestlé is a BDS consumer boycott target over its ownership of Israeli food company Osem and operations linked to the occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Dattes Deglet Nour",
+        "brand": "Tunisian palm groves",
+        "description": "Naturally sweet dates from Tozeur and Kebili. A local snack that comes without a wrapper."
+      }
+    },
+    {
+      "id": "maggi",
+      "name": "Maggi",
+      "brand": "Nestlé",
+      "aliases": ["maggi", "magi", "maggi cubes", "stock cubes"],
+      "category": "Pantry",
+      "status": "boycotted",
+      "reason": "Nestlé brand. Nestlé is a BDS consumer boycott target over its ownership of Israeli food company Osem and operations linked to the occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Harissa artisanale de Nabeul",
+        "brand": "Local cooperatives",
+        "description": "Tunisian chilli paste with garlic and caraway. Use it to add deep flavour to soups, couscous, and marinades."
+      }
+    },
+    {
+      "id": "activia",
+      "name": "Activia",
+      "brand": "Danone",
+      "aliases": ["activia", "danone yogurt", "danone"],
+      "category": "Dairy",
+      "status": "boycotted",
+      "reason": "Danone is a BDS consumer boycott target over its investments and business ties linked to Israel's occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Vitalait Yaourt",
+        "brand": "Vitalait",
+        "description": "Tunisian dairy brand making yogurt and other fresh dairy products for the local market."
+      }
+    },
+    {
+      "id": "evian",
+      "name": "Evian",
+      "brand": "Danone",
+      "aliases": ["evian", "evian water"],
+      "category": "Beverages",
+      "status": "boycotted",
+      "reason": "Danone brand. Danone is a BDS consumer boycott target over its investments and business ties linked to Israel's occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Safia Mineral Water",
+        "brand": "Safia",
+        "description": "Tunisian bottled mineral water. Choose a reusable bottle to cut down on plastic."
+      }
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "brand": "Starbucks Corporation",
+      "aliases": ["starbucks", "frappuccino", "starbucks coffee"],
+      "category": "Cafés",
+      "status": "boycotted",
+      "reason": "Starbucks is a BDS consumer boycott target over its business ties to Israel and its dispute with workers over a Palestine solidarity message.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Café Ben Yedder",
+        "brand": "Cafés Ben Yedder",
+        "description": "Tunisian coffee roaster and café brand. Order an espresso in house or take freshly roasted beans home."
+      }
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's",
+      "brand": "McDonald's Corporation",
+      "aliases": ["mcdonalds", "mc donalds", "mcdonald's", "mcdonald", "mcdo", "ماكدونالدز"],
+      "category": "Restaurants",
+      "status": "boycotted",
+      "reason": "McDonald's is a BDS organic boycott target over its Israeli franchise's support for Israeli forces, cited by the campaign.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Burger tunisien",
+        "brand": "Tunisian-owned burger shops",
+        "description": "Try a Tunisian-owned burger restaurant or a local sandwich shop. You keep more of each dinar in the local economy."
+      }
+    },
+    {
+      "id": "burger-king",
+      "name": "Burger King",
+      "brand": "Restaurant Brands International",
+      "aliases": ["burger king", "burgerking", "bk"],
+      "category": "Restaurants",
+      "status": "boycotted",
+      "reason": "Burger King is a BDS organic boycott target over franchise support for Israeli forces cited by the campaign.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Baguette farcie tunisienne",
+        "brand": "Local sandwich shops",
+        "description": "A fresh baguette filled with tuna, harissa, olives, and egg is a Tunisian classic. It is usually cheaper than a chain combo."
+      }
+    },
+    {
+      "id": "kfc",
+      "name": "KFC",
+      "brand": "Yum! Brands",
+      "aliases": ["kfc", "kentucky fried chicken"],
+      "category": "Restaurants",
+      "status": "boycotted",
+      "reason": "KFC is a BDS organic boycott target over its Israeli franchise operations and ties cited by the campaign.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Poulet rôti tunisien",
+        "brand": "Local grill houses",
+        "description": "Order from a neighbourhood roast-chicken shop. It often comes with harissa, olives, and fresh bread."
+      }
+    },
+    {
+      "id": "pizza-hut",
+      "name": "Pizza Hut",
+      "brand": "Yum! Brands",
+      "aliases": ["pizza hut", "pizzahut"],
+      "category": "Restaurants",
+      "status": "boycotted",
+      "reason": "Pizza Hut is a BDS organic boycott target over its Israeli franchise operations and ties cited by the campaign.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Pizza à la mozzarella de Béja",
+        "brand": "Tunisian pizzerias",
+        "description": "Choose a local pizzeria, or bake at home with mozzarella from Béja, a Tunisian cheese region."
+      }
+    },
+    {
+      "id": "dominos",
+      "name": "Domino's Pizza",
+      "brand": "Domino's Pizza, Inc.",
+      "aliases": ["dominos", "domino's", "domino's pizza", "domino pizza"],
+      "category": "Restaurants",
+      "status": "boycotted",
+      "reason": "Domino's Pizza is a BDS organic boycott target over its Israeli franchise operations.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Pizza au feu de bois",
+        "brand": "Local pizzerias",
+        "description": "Many Tunisian pizzerias bake in wood-fired ovens and use local cheese. Ask for mozzarella de Béja."
+      }
+    },
+    {
+      "id": "carrefour",
+      "name": "Carrefour",
+      "brand": "Carrefour Group",
+      "aliases": ["carrefour", "carrefour market", "carrefour express", "كارفور"],
+      "category": "Retail",
+      "status": "boycotted",
+      "reason": "BDS priority consumer boycott target. The campaign cites Carrefour's Israeli franchise partnership with Electra Consumer Products and operations linked to illegal settlements.",
+      "source_ids": ["bnc", "whoprofits"],
+      "alternative": {
+        "name": "Aziza",
+        "brand": "Aziza",
+        "description": "Tunisian supermarket chain. Shop there for local produce, or visit a neighbourhood market for seasonal fruit and vegetables."
+      }
+    },
+    {
+      "id": "hp",
+      "name": "HP",
+      "brand": "HP Inc.",
+      "aliases": ["hp", "hewlett packard", "hewlett-packard", "hp laptop", "hp printer", "hp inc"],
+      "category": "Technology",
+      "status": "boycotted",
+      "reason": "BDS priority consumer boycott target. HP provides technology and services to Israeli government, military, and police bodies, including systems used in the occupation.",
+      "source_ids": ["bnc", "whoprofits"],
+      "alternative": {
+        "name": "Ordinateur reconditionné local",
+        "brand": "Tunisian repair and refurb shops",
+        "description": "Repair your current laptop or buy a locally refurbished one. It saves money and keeps e-waste out of landfills."
+      }
+    },
+    {
+      "id": "dell",
+      "name": "Dell",
+      "brand": "Dell Technologies",
+      "aliases": ["dell", "dell laptop", "dell technologies", "alienware"],
+      "category": "Technology",
+      "status": "boycotted",
+      "reason": "BDS priority consumer boycott target. Dell supplies servers and services to the Israeli military and has research activity in Israel's cyber park.",
+      "source_ids": ["bnc", "whoprofits"],
+      "alternative": {
+        "name": "Ordinateur reconditionné local",
+        "brand": "Tunisian repair and refurb shops",
+        "description": "Repair your current laptop or buy a locally refurbished one. It saves money and keeps e-waste out of landfills."
+      }
+    },
+    {
+      "id": "siemens",
+      "name": "Siemens",
+      "brand": "Siemens AG",
+      "aliases": ["siemens", "siemens appliance", "siemens home appliances"],
+      "category": "Home appliances",
+      "status": "boycotted",
+      "reason": "BDS priority consumer boycott target. Siemens is the main contractor for the Euro-Asia Interconnector, a cable planned to link illegal Israeli settlements to Europe.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "Réparation d'électroménager",
+        "brand": "Tunisian repair workshops",
+        "description": "Fix your current appliance at a local workshop first. If you must replace it, ask a Tunisian retailer about refurbished units."
+      }
+    },
+    {
+      "id": "axa",
+      "name": "AXA Assurance Auto",
+      "brand": "AXA Group",
+      "aliases": ["axa", "axa assurance", "axa auto", "axa insurance"],
+      "category": "Insurance",
+      "status": "boycotted",
+      "reason": "BDS priority consumer boycott target. AXA invests in Israeli banks that finance illegal settlements and the occupation.",
+      "source_ids": ["bnc"],
+      "alternative": {
+        "name": "STAR Assurances",
+        "brand": "STAR Assurances",
+        "description": "Tunisian insurance company offering car, home, and health cover. Ask for a quote and compare it with your current policy."
+      }
+    },
+    {
+      "id": "boga-cola",
+      "name": "Boga Cola",
+      "brand": "Boga",
+      "aliases": ["boga", "boga cola", "boga orange", "boga limonade"],
+      "category": "Beverages",
+      "status": "safe",
+      "note": "Tunisian soft-drink brand. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "cafe-bondin",
+      "name": "Café Bondin",
+      "brand": "Cafés Bondin",
+      "aliases": ["bondin", "cafe bondin", "café bondin"],
+      "category": "Coffee",
+      "status": "safe",
+      "note": "Tunisian coffee roaster founded in Tunis in 1910. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "vitalait",
+      "name": "Vitalait Yaourt",
+      "brand": "Vitalait",
+      "aliases": ["vitalait", "vitalait yaourt", "vitalait yogurt"],
+      "category": "Dairy",
+      "status": "safe",
+      "note": "Tunisian dairy brand. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "safia",
+      "name": "Safia Mineral Water",
+      "brand": "Safia",
+      "aliases": ["safia", "safia water", "safia mineral water"],
+      "category": "Beverages",
+      "status": "safe",
+      "note": "Tunisian bottled mineral water. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "aziza",
+      "name": "Aziza",
+      "brand": "Aziza",
+      "aliases": ["aziza", "aziza supermarket", "aziza market"],
+      "category": "Retail",
+      "status": "safe",
+      "note": "Tunisian supermarket chain. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "dattes-deglet-nour",
+      "name": "Dattes Deglet Nour",
+      "brand": "Tunisian palm groves",
+      "aliases": ["deglet nour", "dates", "dattes", "deglet", "date"],
+      "category": "Snacks",
+      "status": "safe",
+      "note": "Tunisian dates from Tozeur and Kebili. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    },
+    {
+      "id": "terra-delyssa",
+      "name": "Huile d'olive Terra Delyssa",
+      "brand": "Terra Delyssa",
+      "aliases": ["terra delyssa", "huile d'olive", "olive oil", "huile olive"],
+      "category": "Pantry",
+      "status": "safe",
+      "note": "Tunisian extra-virgin olive oil brand. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local", "community"]
+    },
+    {
+      "id": "sotubi",
+      "name": "Sotubi Biscuits",
+      "brand": "Sotubi",
+      "aliases": ["sotubi", "sotubi biscuits", "tunisian biscuits"],
+      "category": "Snacks",
+      "status": "safe",
+      "note": "Tunisian biscuit and confectionery brand. Not on the BDS boycott list in this sample review.",
+      "source_ids": ["local"]
+    }
+  ]
+}
