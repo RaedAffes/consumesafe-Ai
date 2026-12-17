@@ -12,6 +12,10 @@ and local automation that runs on an 8–16 GB laptop.
 
 ![Product suggestions for a short search query](docs/screenshots/consumesafe-search-recommendations.png)
 
+This repository is continuously scanned for secrets, static-analysis findings,
+dependency vulnerabilities, container vulnerabilities, and supply-chain issues
+through the ConsumeSafe DevSecOps pipeline.
+
 The app and Kubernetes demo use open-source tools. K8sGPT and GitHub Actions PR
 triage each run a local Ollama model in their respective environments. The web
 app uses its local catalog and does not send data to an LLM. There is no
