@@ -184,7 +184,7 @@ def search_products(catalog: dict[str, Any], raw_query: str) -> list[dict[str, A
 
 def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
     """Application factory. Pass a data path to use another catalog, for example in tests."""
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="static", static_url_path="/asset")
     catalog_path = Path(data_path) if data_path else Path(
         os.environ.get("CONSUMESAFE_DATA_PATH", str(DEFAULT_DATA_PATH))
     )
@@ -221,6 +221,37 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
 
         catalog_holder["catalog"] = catalog
         return catalog
+
+    def fetch_worker_asset(filename: str) -> Response | None:
+        try:
+            workers_env = request.environ.get("workers.env")
+            assets = workers_env.ASSETS if workers_env is not None else None
+            if assets is None:
+                return None
+
+            from pyodide.ffi import run_sync
+
+            asset_response = run_sync(
+                assets.fetch(f"https://assets.local/{filename}")
+            )
+            if not asset_response.ok:
+                return None
+
+            content_type = asset_response.headers.get(
+                "content-type",
+                "application/octet-stream",
+            )
+            if content_type.startswith("text/") or "javascript" in content_type or "svg" in content_type:
+                content = run_sync(asset_response.text())
+            else:
+                content = run_sync(asset_response.bytes())
+            return Response(
+                content,
+                status=asset_response.status,
+                content_type=content_type,
+            )
+        except (AttributeError, ImportError, RuntimeError):
+            return None
 
     def perform_search(raw_query: str) -> dict[str, Any]:
         catalog = ensure_catalog()
@@ -340,6 +371,34 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
             }
         )
 
+    @app.get("/asset/styles.css")
+    def worker_stylesheet():
+        asset = fetch_worker_asset("styles.css")
+        if asset is not None:
+            return asset
+        return "Stylesheet not found.", 404
+
+    @app.get("/asset/js/<path:filename>")
+    def worker_javascript(filename: str):
+        asset = fetch_worker_asset(f"js/{filename}")
+        if asset is not None:
+            return asset
+        return "JavaScript not found.", 404
+
+    @app.get("/asset/img/<path:filename>")
+    def worker_image(filename: str):
+        asset = fetch_worker_asset(f"img/{filename}")
+        if asset is not None:
+            return asset
+        return "Image not found.", 404
+
+    @app.get("/asset/<path:filename>")
+    def worker_static_asset(filename: str):
+        asset = fetch_worker_asset(filename)
+        if asset is not None:
+            return asset
+        return "Asset not found.", 404
+
     @app.get("/metrics")
     def metrics():
         stats = stats_snapshot()
@@ -361,6 +420,17 @@ def create_app(data_path: str | os.PathLike[str] | None = None) -> Flask:
             ]
         )
         return Response(body, mimetype="text/plain; version=0.0.4; charset=utf-8")
+
+    @app.get("/<path:filename>")
+    def worker_asset(filename: str):
+        asset = fetch_worker_asset(filename)
+        if asset is not None:
+            return asset
+        if request.path.startswith("/api/"):
+            return jsonify(
+                {"error": "not_found", "message": "Endpoint not found."}
+            ), 404
+        return "Page not found.", 404
 
     @app.errorhandler(404)
     def not_found(_error):

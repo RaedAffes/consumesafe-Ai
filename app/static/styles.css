@@ -6,6 +6,8 @@
    Type: Host Grotesk, body 16px, display 48px at 1440px / 36px at 390px.
    ========================================================================== */
 
+/* Cloudflare Workers static asset: deployed as a complete app bundle. */
+
 :root {
   --ground: #ffffff;
   --surface: #f7f6f6;

@@ -1,4 +1,5 @@
 /* ConsumeSafe browser behaviour: mobile menu, live search, and accessible results. */
+
 (() => {
   "use strict";
 
