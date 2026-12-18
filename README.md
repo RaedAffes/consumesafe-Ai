@@ -33,6 +33,18 @@
 
 ---
 
+## 📖 Guide
+
+| Chapter | What you will find |
+| --- | --- |
+| [Demo](#-demo) | The live application and the main user flow. |
+| [Architecture](#-architecture) | How the application, cluster, scans, and AI triage connect. |
+| [Tools](#-tools-used) | A short, plain-language description of every main tool. |
+| [Run locally](#-local-kubernetes-demo) | Start the complete Kubernetes demonstration. |
+| [End-to-end walkthrough](#-end-to-end-walkthrough) | Each verification step, with the matching evidence screenshot. |
+| [CI/CD](#-cicd-pipeline) | Build, test, scan, sign, and pull-request triage. |
+| [Secrets](#-secrets-and-keys-to-add-manually) | Required and optional repository configuration. |
+
 ## 🎯 Demo
 
 <table>
@@ -101,30 +113,192 @@ On a pull request, the image is built and scanned but not pushed or signed. On a
 push to `main` (or a manual run from `main`), the image is pushed to GHCR and
 signed by digest only after the Trivy and Syft steps pass.
 
-## 🖼️ Visual overview
+## 🪜 End-to-end walkthrough
+
+### 1. Confirm the Kubernetes context
+
+The cluster context screenshot confirms that commands target the intended k3d
+cluster rather than another local or remote cluster.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="Active Kubernetes context" src="docs/screenshots/01-cluster-context.png">
+<sub><b>01 — Cluster context</b></sub>
+</td></tr></table>
+
+### 2. Verify the app rollout
+
+The pod, Service, and NetworkPolicy should show that ConsumeSafe is running in
+the `consumesafe` namespace and is ready to receive traffic.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="ConsumeSafe app rollout" src="docs/screenshots/02-app-rollout.png">
+<sub><b>02 — Pod, Service, and NetworkPolicy</b></sub>
+</td></tr></table>
+
+### 3. Inspect container hardening
+
+This step confirms non-root execution, read-only storage, dropped
+capabilities, no privilege escalation, and the RuntimeDefault seccomp profile.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="Container hardening settings" src="docs/screenshots/03-container-hardening.png">
+<sub><b>03 — Deployed security context</b></sub>
+</td></tr></table>
+
+### 4. Inspect the distroless image
+
+The local image is built from `app/Dockerfile` and runs as `nonroot:nonroot`.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img width="100%" alt="ConsumeSafe application interface" src="docs/screenshots/Capture d'écran 2026-12-18 110314.png">
-      <sub><b>Application interface</b></sub>
+      <img width="100%" alt="Distroless image details" src="docs/screenshots/04-distroless-image.png">
+      <sub><b>04 — Image runtime user</b></sub>
     </td>
     <td width="50%" align="center">
-      <img width="100%" alt="ConsumeSafe search results" src="docs/screenshots/Capture d'écran 2026-12-18 110350.png">
-      <sub><b>Search results</b></sub>
+      <img width="100%" alt="Trivy and Syft verification" src="docs/screenshots/trivy-syft-verification-image.png">
+      <sub><b>Trivy findings and Syft SBOM</b></sub>
+    </td>
+  </tr>
+</table>
+
+### 5. Exercise the application
+
+The health, search, and metrics endpoints demonstrate that the catalog, API,
+and Prometheus metrics are available.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="ConsumeSafe endpoint checks" src="docs/screenshots/05-app-endpoints.png">
+<sub><b>05 — Health, search, and metrics</b></sub>
+</td></tr></table>
+
+### 6. Confirm application monitoring
+
+Prometheus must see the ConsumeSafe target as healthy before Grafana charts
+can display the application state.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Prometheus ConsumeSafe target" src="docs/screenshots/06-prometheus-target.png">
+      <sub><b>06 — Prometheus target</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe Grafana runtime dashboard" src="docs/screenshots/consumesafe-dashboard-runtime-health.png">
+      <sub><b>Runtime and workload dashboard</b></sub>
+    </td>
+  </tr>
+</table>
+
+### 7. Verify network isolation
+
+The NetworkPolicy allows application traffic and cluster DNS while denying
+other unapproved network paths.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="ConsumeSafe NetworkPolicy" src="docs/screenshots/07-network-policy.png">
+<sub><b>07 — Network isolation</b></sub>
+</td></tr></table>
+
+### 8. Verify admission security
+
+Kyverno policy reports show that the deployment follows the admission rules.
+A separate server-side test verifies that a privileged pod is denied.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Kyverno policy readiness" src="docs/screenshots/08-kyverno-policy.png">
+      <sub><b>08 — Policy readiness and reports</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Kyverno privileged pod denial" src="docs/screenshots/12-kyverno-denial.png">
+      <sub><b>Privileged pod rejected</b></sub>
+    </td>
+  </tr>
+</table>
+
+### 9. Check runtime monitoring
+
+Falco monitors container activity. The smoke-test pod proves the workload
+lifecycle; it does not prove that every runtime event produced an alert.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Falco Helm and pods" src="docs/screenshots/09-falco-runtime.png">
+      <sub><b>09 — Falco deployment</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Falco smoke-test workload" src="docs/screenshots/falco-runtime-smoke-test.png">
+      <sub><b>Runtime smoke test</b></sub>
+    </td>
+  </tr>
+</table>
+
+### 10. Review AI-assisted diagnostics
+
+The focused K8sGPT result checks the selected app workloads. The Ollama terminal
+shows the local loopback service used for local diagnostics.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Local Ollama" src="docs/screenshots/ollama-local.png">
+      <sub><b>Local Ollama service</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Focused K8sGPT check" src="docs/screenshots/10-k8sgpt-analysis.png">
+      <sub><b>10 — Focused cluster analysis</b></sub>
+    </td>
+  </tr>
+</table>
+
+The watcher output records repeated analyzer timings; the capture identifies an
+`openai` provider and should not be read as proof of the local Ollama provider.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="K8sGPT watcher timings" src="docs/screenshots/k8sgpt-watcher-timings.png">
+<sub><b>K8sGPT watcher timing evidence</b></sub>
+</td></tr></table>
+
+### 11. Validate Kubernetes posture
+
+Kubescape provides posture evidence, with coverage limitations and framework
+availability noted separately.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Kubescape NSA summary" src="docs/screenshots/kubescape-nsa-summary.png">
+      <sub><b>NSA summary</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Kubescape coverage and findings" src="docs/screenshots/kubescape-nsa-coverage-and-findings.png">
+      <sub><b>Coverage and findings</b></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img width="100%" alt="Grafana ConsumeSafe dashboard" src="docs/screenshots/consumesafe-dashboard-runtime-health.png">
-      <sub><b>Application monitoring</b></sub>
+      <img width="100%" alt="Kubescape CIS framework error" src="docs/screenshots/kubescape-cis-framework-error.png">
+      <sub><b>CIS framework lookup result</b></sub>
     </td>
     <td width="50%" align="center">
-      <img width="100%" alt="Kyverno blocks a privileged pod" src="docs/screenshots/12-kyverno-denial.png">
-      <sub><b>Admission security</b></sub>
+      <img width="100%" alt="ConsumeSafe pod event diagnostics" src="docs/screenshots/pod-events-diagnostic.png">
+      <sub><b>Historical pod events</b></sub>
     </td>
   </tr>
 </table>
+
+### 12. Run application tests
+
+The final validation checks the application, Helm chart, and rendered hardening
+settings.
+
+<table><tr><td width="100%" align="center">
+<img width="100%" alt="Application tests and Helm lint" src="docs/screenshots/11-tests-and-helm.png">
+<sub><b>11 — Pytest and Helm validation</b></sub>
+</td></tr></table>
 
 ## 📁 Repository layout
 
@@ -186,25 +360,6 @@ signed by digest only after the Trivy and Syft steps pass.
 
 The catalog is a realistic **sample** for demonstration. Boycott status changes.
 Verify with the BDS National Committee and official sources before acting.
-
-### Design system
-
-- Font: **Host Grotesk** from Google Fonts, body 16 px, display weight 500.
-- Display size: `clamp(36px … 48px)` — 48 px at 1440 px wide and 36 px at 390 px
-  wide (3.0× body size).
-- Palette: ground `#ffffff`, surface `#f7f6f6`, text `#201f20`, secondary
-  `#494949`, muted `#606060`, inverse ground `#141314`, inverse text `#fcfcfd`,
-  hairline `#e0e0df`, brand `#2e5bff` with `#fcfcfd` label.
-- Shape: 8 px soft corners for surfaces and frames, 9999 px pill buttons, 1200 px
-  container, 24 px page margin, flat cards, no decorative dividers.
-- Spacing: sections use 96 px top / 64 px bottom on desktop and 64 px top /
-  48 px bottom on mobile.
-- Accessibility: skip link, visible keyboard focus, labelled search input,
-  `aria-expanded` mobile menu with Escape/outside-click support, live results
-  region, status text in addition to colour, reduced-motion support, and
-  WCAG AA contrast on text, buttons, badges, and links.
-- Imagery: every illustration is a local, hand-built SVG in `app/static/img/`.
-  No remote images are loaded.
 
 ### Run the app without Kubernetes
 
