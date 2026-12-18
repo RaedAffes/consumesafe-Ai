@@ -1,9 +1,27 @@
 # ConsumeSafe
 
-[![Live app](https://img.shields.io/badge/LIVE_APP-0ea5e9?style=for-the-badge&logo=cloudflare&logoColor=white)](https://consumesafe.raed-affes.workers.dev/)
-[![License](https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge)](LICENSE)
+<div align="center">
 
-**ConsumeSafe** helps shoppers in Tunisia check a product, understand its boycott status, and find a Tunisian alternative.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://capsule-render.vercel.app/api?type=waving&height=220&section=header&text=ConsumeSafe&fontSize=68&fontColor=ffffff&color=0:111827,100:2563eb">
+  <img alt="ConsumeSafe" width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=220&section=header&text=ConsumeSafe&fontSize=68&fontColor=ffffff&color=0:111827,100:2563eb">
+</picture>
+
+<strong>AI-augmented DevSecOps for a secure, transparent product alternative platform.</strong>
+
+<p>
+  <a href="https://consumesafe.raed-affes.workers.dev/"><img alt="Live app" src="https://img.shields.io/badge/LIVE_APP-0ea5e9?style=for-the-badge&logo=cloudflare&logoColor=white"></a>
+  <a href="#4-application-demo"><img alt="Demo" src="https://img.shields.io/badge/DEMO-2563eb?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="#5-local-kubernetes-demo"><img alt="Kubernetes" src="https://img.shields.io/badge/KUBERNETES-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a>
+  <a href="#7-cicd-pipeline"><img alt="Security pipeline" src="https://img.shields.io/badge/SECURITY_PIPELINE-111827?style=for-the-badge&logo=githubactions&logoColor=white"></a>
+  <a href="#license"><img alt="MIT License" src="https://img.shields.io/badge/LICENSE-MIT-22c55e?style=for-the-badge"></a>
+</p>
+
+<sub><strong>Flask · k3d · Helm · Kyverno · Trivy · Syft · Cosign · Ollama</strong></sub>
+
+</div>
+
+ConsumeSafe helps shoppers in Tunisia check a product, understand its boycott status, and find a Tunisian alternative.
 
 **Live app:** <https://consumesafe.raed-affes.workers.dev/>
 
