@@ -37,11 +37,11 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img width="100%" alt="ConsumeSafe application homepage" src="docs/screenshots/consumesafe-home.png">
+      <img width="100%" alt="ConsumeSafe application homepage" src="docs/screenshots/Capture d'écran 2026-12-18 110314.png">
       <sub><b>ConsumeSafe homepage</b></sub>
     </td>
     <td width="50%" align="center">
-      <img width="100%" alt="Product suggestions for a short search query" src="docs/screenshots/consumesafe-search-recommendations.png">
+      <img width="100%" alt="Product results and Tunisian alternatives" src="docs/screenshots/Capture d'écran 2026-12-18 110350.png">
       <sub><b>Search recommendations</b></sub>
     </td>
   </tr>
@@ -55,77 +55,75 @@
 
 The app and Kubernetes demo use open-source tools. K8sGPT and GitHub Actions PR triage each run a local Ollama model in their respective environments. The web app uses its local catalog and sends no product-search data to an LLM. There is no Node.js build step.
 
-## 📦 What is in the box
+## 🧰 Tools used
 
-| Area | What you get |
+| Tool | Simple purpose |
 | --- | --- |
-| App (`app/`) | Flask, vanilla HTML/CSS/JS, local JSON catalog, `/api/search`, `/api/suggestions`, `/health`, Prometheus `/metrics`, pytest tests, multi-stage distroless non-root Dockerfile |
-| CI/CD (`.github/workflows/devsecops.yml`) | Gitleaks, Semgrep, OWASP Dependency-Check, Docker build, Trivy, Syft, Cosign, GHCR push |
-| AI PR triage (`.github/workflows/ai-pr-triage.yml`) | Downloads scan SARIF after CI completes, runs a local Ollama model on the Actions runner, and comments on the PR |
-| Helm chart (`charts/consumesafe/`) | Deployment, Service, ServiceAccount, catalog ConfigMap, probes, strict security context, default-deny NetworkPolicy, Prometheus ServiceMonitor |
-| Cluster hardening (`k8s/security/`) | Kyverno policies for privileged pods and Cosign signatures; K8sGPT with local Ollama and Kubescape NSA/CIS scans |
-| Local automation (`scripts/`) | `setup-local.sh`, `watch-k8sgpt.sh`, `teardown-local.sh`, `ai_pr_triage.py` |
-| Monitoring (`k8s/monitoring/`) | Low-resource Prometheus/Grafana stack values and a provisioned ConsumeSafe application dashboard |
+| **Flask** | Runs the ConsumeSafe web application. |
+| **GitHub Actions** | Runs tests and security checks automatically. |
+| **Gitleaks** | Searches for accidentally committed passwords or tokens. |
+| **Semgrep** | Reviews Python code for risky patterns. |
+| **OWASP Dependency-Check** | Checks libraries for known vulnerabilities. |
+| **Docker** | Packages the application as a container. |
+| **Trivy** | Scans the container for vulnerabilities. |
+| **Syft** | Creates a software bill of materials (SBOM). |
+| **Cosign** | Signs approved container images. |
+| **GHCR** | Stores and distributes container images. |
+| **k3d** | Runs a small Kubernetes cluster on a laptop. |
+| **Helm** | Installs the application and monitoring components. |
+| **Kyverno** | Blocks unsafe Kubernetes configurations. |
+| **Prometheus** | Collects application and cluster metrics. |
+| **Grafana** | Displays metrics in dashboards. |
+| **Falco** | Watches for suspicious runtime activity. |
+| **Kubescape** | Measures Kubernetes security posture. |
+| **K8sGPT** | Explains Kubernetes problems with AI assistance. |
+| **Ollama** | Runs a local AI model for PR triage and cluster explanations. |
 
 ## 🧭 Architecture
 
 ```mermaid
 flowchart LR
-  dev["Git push / Pull request to main"] --> gitleaks
-
-  subgraph actions["GitHub Actions - devsecops.yml"]
-    direction TB
-    gitleaks["Gitleaks<br/>secret scan"]
-    semgrep["Semgrep<br/>Python SAST + SARIF"]
-    owasp["OWASP Dependency-Check<br/>SCA gate at CVSS 9+"]
-    build["Docker build<br/>app/Dockerfile"]
-    trivy["Trivy<br/>image scan + SARIF"]
-    syft["Syft<br/>SPDX JSON SBOM"]
-    cosign["Cosign sign + push to GHCR<br/>approved main builds only"]
-    gitleaks --> semgrep
-    gitleaks --> owasp
-    build --> trivy
-    trivy --> syft --> cosign
-  end
-
-  subgraph ai_actions["GitHub Actions - ai-pr-triage.yml"]
-    direction TB
-    triage["ai_pr_triage.py<br/>SARIF summarizer"]
-    ollama_cloud["Local Ollama<br/>Actions runner"]
-    comment["Pull request comment"]
-
-    ollama_cloud -.->|localhost chat API| triage
-    triage --> comment
-  end
-
-  semgrep -.->|SARIF artifact| triage
-  trivy -.->|SARIF artifact| triage
-  cosign -.->|signed digest| kyverno
-  subgraph k3d["k3d cluster - consumesafe-cluster (1 server, 0 agents)"]
-    direction TB
-    kyverno["Kyverno<br/>block privileged pods<br/>verify Cosign signatures"]
-    netpol["NetworkPolicy<br/>default deny · HTTP in · DNS out"]
-    app["ConsumeSafe<br/>distroless, non-root, read-only FS<br/>Deployment · Service · ConfigMap"]
-    kubescape["Kubescape CLI<br/>NSA-CISA + CIS scans"]
-    falco["Falco<br/>runtime threat detection"]
-    obs["Prometheus + Grafana<br/>metrics and dashboards"]
-
-    kyverno -->|admission| app
-    netpol --> app
-    kubescape -.->|posture scan| app
-    falco -.->|monitor| app
-    obs -.->|scrape| app
-  end
-
-  k8sgpt["K8sGPT CLI<br/>Codespace host"]
-  ollama_k8sgpt["Local Ollama API<br/>Codespace"]
-  k8sgpt -->|analyze cluster| k3d
-  k8sgpt -->|localhost API| ollama_k8sgpt
+  developer["Developer"] --> github["GitHub<br/>Push or pull request"]
+  github --> ci["GitHub Actions<br/>Tests and security scans"]
+  ci --> image["Container image<br/>Build, scan, sign"]
+  image --> registry["GHCR"]
+  registry --> cluster["k3d + Kubernetes<br/>Helm deployment"]
+  cluster --> app["ConsumeSafe"]
+  cluster --> monitor["Prometheus + Grafana"]
+  cluster --> runtime["Kyverno + Falco"]
+  ci --> triage["Local Ollama<br/>PR comment"]
+  cluster --> k8sgpt["K8sGPT"]
+  k8sgpt --> triage
 ```
 
 On a pull request, the image is built and scanned but not pushed or signed. On a
 push to `main` (or a manual run from `main`), the image is pushed to GHCR and
 signed by digest only after the Trivy and Syft steps pass.
+
+## 🖼️ Visual overview
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe application interface" src="docs/screenshots/Capture d'écran 2026-12-18 110314.png">
+      <sub><b>Application interface</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="ConsumeSafe search results" src="docs/screenshots/Capture d'écran 2026-12-18 110350.png">
+      <sub><b>Search results</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Grafana ConsumeSafe dashboard" src="docs/screenshots/consumesafe-dashboard-runtime-health.png">
+      <sub><b>Application monitoring</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Kyverno blocks a privileged pod" src="docs/screenshots/12-kyverno-denial.png">
+      <sub><b>Admission security</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## 📁 Repository layout
 
@@ -421,8 +419,6 @@ kubectl create configmap consumesafe-grafana-dashboard \
   kubectl label --local -f - grafana_dashboard=1 -o yaml |
   kubectl apply -f -
 ```
-
-  </details>
 
 ### Verify the stack
 
@@ -779,7 +775,7 @@ Triggers: `push` to `main`, `pull_request` to `main`, and `workflow_dispatch`.
 | `tests` | pytest | Runs the application and AI-triage unit tests |
 | `secret-scan` | Gitleaks 8.24.3 | Fails on any detected secret in git history; secrets are redacted in logs |
 | `sast` | Semgrep (`p/python`, `p/secrets`) | Emits `semgrep.sarif`; fails on ERROR-level findings (Semgrep's highest severity) |
-| `sca` | OWASP Dependency-Check 13.1.0 (Docker) | Emits SARIF and HTML; fails at CVSS ≥ 9 |
+| `sca` | OWASP Dependency-Check 13.0.0 (Docker) | Emits CSV and a log; fails at CVSS ≥ 9 |
 | `container` | Docker, Trivy, Syft, Cosign, GHCR | Trivy SARIF for HIGH/CRITICAL; gate fails on CRITICAL; Syft creates an SPDX JSON SBOM; on approved `main` builds the image is pushed and signed by digest |
 | `ai-pr-triage.yml` | `scripts/ai_pr_triage.py` + local Ollama | Runs after `devsecops.yml` completes for a PR, even if a security gate failed, then posts a PR comment |
 
@@ -790,6 +786,19 @@ comment. Security gates remain authoritative and still block a merge.
 
 Artifacts kept for 14 days: `semgrep-sarif`, `trivy-sarif`, `syft-sbom`,
 `dependency-check-reports`, and `ai-triage-comment`.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Pytest and Helm validation" src="docs/screenshots/11-tests-and-helm.png">
+      <sub><b>Application and chart checks</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Trivy and Syft output" src="docs/screenshots/trivy-syft-verification-image.png">
+      <sub><b>Container scan and SBOM</b></sub>
+    </td>
+  </tr>
+</table>
 
 The app exposes catalog/search counters at `/metrics`. After the monitoring
 stack is installed, the Helm chart registers a `ServiceMonitor` for Prometheus.
@@ -822,6 +831,15 @@ The workflow installs Ollama on the ephemeral runner, pulls `llama3.2:3b`, and
 calls the loopback API. It requires no LLM API key and does not send scanner
 metadata to a hosted model provider. Override the model with the repository
 variable `OLLAMA_MODEL`.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Local Ollama server" src="docs/screenshots/ollama-local.png">
+      <sub><b>Local Ollama service</b></sub>
+    </td>
+  </tr>
+</table>
 
 ### Test the PR triage
 
