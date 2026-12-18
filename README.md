@@ -10,6 +10,7 @@
 <strong>AI-augmented DevSecOps for a secure, transparent product alternative platform.</strong>
 
 <p>
+  <a href="https://consumesafe.raed-affes.workers.dev/"><img alt="Live app" src="https://img.shields.io/badge/LIVE_APP-0ea5e9?style=for-the-badge&logo=cloudflare&logoColor=white"></a>
   <a href="#-demo"><img alt="Demo" src="https://img.shields.io/badge/DEMO-2563eb?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
   <a href="#-local-kubernetes-demo"><img alt="Kubernetes" src="https://img.shields.io/badge/KUBERNETES-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a>
   <a href="#-cicd-pipeline"><img alt="Security Pipeline" src="https://img.shields.io/badge/SECURITY_PIPELINE-111827?style=for-the-badge&logo=githubactions&logoColor=white"></a>
