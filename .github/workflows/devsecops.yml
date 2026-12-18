@@ -141,7 +141,7 @@ jobs:
           docker run --rm \
             -v "${PWD}:/src:ro" \
             -v "${PWD}/reports:/reports" \
-            owasp/dependency-check:13.1.0 \
+            owasp/dependency-check:13.0.0 \
             "${args[@]}"
 
       - name: Upload dependency-check reports
