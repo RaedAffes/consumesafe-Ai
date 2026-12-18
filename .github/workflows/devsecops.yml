@@ -118,7 +118,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare report folder
-        run: mkdir -p reports
+        run: |
+          mkdir -p reports
+          chmod 0777 reports
 
       - name: Run OWASP Dependency-Check (fails at CVSS >= 9)
         env:
@@ -139,6 +141,7 @@ jobs:
             echo "::warning::NVD_API_KEY is not set. The NVD update may be slow or rate-limited."
           fi
           docker run --rm \
+            --user 0:0 \
             -v "${PWD}:/src:ro" \
             -v "${PWD}/reports:/reports" \
             owasp/dependency-check:13.0.0 \
