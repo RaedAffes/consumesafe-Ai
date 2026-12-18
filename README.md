@@ -412,6 +412,41 @@ Artifacts are retained for 14 days:
 `semgrep-sarif`, `trivy-sarif`, `dependency-check-reports`,
 `syft-sbom`, and `ai-triage-comment`.
 
+### CI/CD evidence
+
+The pull-request pipeline combines application tests and security gates before
+approval. These captures show the successful validation run, the local Ollama
+triage workflow, its downloadable artifact, and the resulting PR comment.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="Successful DevSecOps pull request pipeline" src="docs/screenshots/Capture d'écran 2026-12-18 105941.png">
+      <sub><b>Pull-request pipeline — all jobs passed</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="Successful AI PR triage workflow" src="docs/screenshots/Capture d'écran 2026-12-18 110001.png">
+      <sub><b>AI PR triage — Ollama workflow</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img width="100%" alt="AI triage artifact and workflow warning" src="docs/screenshots/Capture d'écran 2026-12-18 110018.png">
+      <sub><b>Triage artifact and runtime warning</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img width="100%" alt="GitHub Actions bot comment" src="docs/screenshots/Capture d'écran 2026-12-18 110105.png">
+      <sub><b>AI-generated PR security summary</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="100%" colspan="2" align="center">
+      <img width="100%" alt="Detailed AI finding-by-finding triage" src="docs/screenshots/Capture d'écran 2026-12-18 110114.png">
+      <sub><b>Finding severity, review guidance, and recommended next steps</b></sub>
+    </td>
+  </tr>
+</table>
+
 ## 8. Configuration
 
 Add secrets in **GitHub → Settings → Secrets and variables → Actions**.
