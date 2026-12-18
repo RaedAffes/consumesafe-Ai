@@ -128,7 +128,7 @@ jobs:
           args=(
             --project ConsumeSafe
             --scan /src/app
-            --format JSON
+            --format CSV
             --out /reports
             --log /reports/dependency-check.log
             --failOnCVSS 9
