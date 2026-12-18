@@ -131,8 +131,9 @@ def test_build_comment_groups_findings_under_technology_titles():
         ai_error="",
     )
 
-    assert "### Findings by technology" in comment
-    assert "#### Semgrep (SAST)" in comment
-    assert "#### Trivy (image scan)" in comment
+    assert "### Findings by tool" in comment
+    assert "## Semgrep (SAST)" in comment
+    assert "## Trivy (image scan)" in comment
     assert "python.lang.security.audit.eval" in comment
-    assert "No findings were reported by this scan." in comment
+    assert "**Result:** No findings were reported." in comment
+    assert "| 0 | 0 | 0 | 0 | 0 |" in comment

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -333,67 +334,98 @@ def build_comment(
             ]
         )
 
-    lines.extend(["", "### Findings by technology", ""])
+    lines.extend(["", "### Findings by tool", ""])
+
+    tool_sections = {
+        "semgrep": "Semgrep (SAST)",
+        "trivy": "Trivy (image scan)",
+    }
+
+    ai_sections: dict[str, str] = {}
+    if ai_text:
+        for source, heading in tool_sections.items():
+            escaped_heading = heading.replace("(", r"\(").replace(")", r"\)")
+            match = re.search(
+                rf"^###\s*{escaped_heading}\s*$"
+                rf"(.*?)(?=^###\s|\Z)",
+                ai_text,
+                flags=re.MULTILINE | re.DOTALL,
+            )
+            ai_sections[source] = match.group(1).strip() if match else ""
 
     for report in reports:
         label = report_labels[report.label]
-        lines.extend([f"#### {label}", ""])
-        report_findings = [
-            finding
-            for finding in selected
-            if finding["source"] == report.label
-        ]
+        lines.extend([f"## {label}", ""])
+
         if report.status != "loaded":
             lines.extend(
                 [
-                    f"- **Status:** unavailable ({clean_inline(report.error or 'report not provided', 300)})",
+                    f"**Status:** unavailable",
+                    "",
+                    f"- Reason: {clean_inline(report.error or 'report not provided', 300)}",
+                    "",
+                    "**Findings:** not available",
                     "",
                 ]
             )
-        elif not report_findings:
-            lines.extend(["- No findings were reported by this scan.", ""])
         else:
-            for index, finding in enumerate(
-                (finding for finding in report_findings),
-                start=1,
-            ):
-                finding_number = selected.index(finding) + 1
-                lines.extend(
-                    [
-                        f"- **Finding #{finding_number}: `{clean_inline(finding['rule_id'], 100)}`**",
-                        f"  - **Severity:** {finding['severity'].title()}",
-                        f"  - **Location:** `{clean_inline(finding['location'], 180)}`",
-                        f"  - **Scanner message:** {clean_inline(finding['message'], 650)}",
-                    ]
-                )
-            lines.append("")
+            counts = report.counts
+            lines.extend(
+                [
+                    f"**Status:** available",
+                    "",
+                    f"| Findings | Critical | High | Medium | Low / Info |",
+                    f"| ---: | ---: | ---: | ---: | ---: |",
+                    f"| {report.total} | {counts.get('critical', 0)} | "
+                    f"{counts.get('high', 0)} | {counts.get('medium', 0)} | "
+                    f"{counts.get('low', 0) + counts.get('info', 0)} |",
+                    "",
+                ]
+            )
 
-    lines.extend(["### AI assessment", ""])
-
-    if ai_error:
-        lines.extend(
-            [
-                "The AI assessment could not be completed.",
-                "",
-                f"**Reason:** {clean_inline(ai_error, 500)}",
-                "",
-                "The deterministic scan summary above is still valid. Read the SARIF artifacts "
-                "and ask a reviewer to triage the findings manually.",
+            report_findings = [
+                finding
+                for finding in selected
+                if finding["source"] == report.label
             ]
-        )
-    elif not selected:
-        if any(report.status == "loaded" for report in reports):
-            lines.append(
-                "No findings were reported by the available scans, so the model was not called. "
-                "This is not proof that the change is secure; human review is still required."
+            if not report_findings:
+                lines.extend(["**Result:** No findings were reported.", ""])
+            else:
+                lines.append("**Findings:**")
+                lines.append("")
+                for finding in report_findings:
+                    finding_number = selected.index(finding) + 1
+                    lines.extend(
+                        [
+                            f"- **#{finding_number} `{clean_inline(finding['rule_id'], 100)}`**",
+                            f"  - Severity: **{finding['severity'].title()}**",
+                            f"  - Location: `{clean_inline(finding['location'], 180)}`",
+                            f"  - Message: {clean_inline(finding['message'], 650)}",
+                        ]
+                    )
+                lines.append("")
+
+        ai_section = ai_sections.get(report.label)
+        if ai_error:
+            lines.extend(
+                [
+                    "**AI assessment:** unavailable",
+                    "",
+                    f"- Reason: {clean_inline(ai_error, 500)}",
+                    "",
+                ]
             )
-        else:
-            lines.append(
-                "No SARIF reports were available, so the model was not called. "
-                "Check the Semgrep and container jobs in the workflow run."
+        elif ai_section:
+            lines.extend(["**AI assessment:**", "", ai_section, ""])
+        elif report.status == "loaded":
+            lines.extend(
+                [
+                    "**AI assessment:**",
+                    "",
+                    "- No AI triage was needed because this tool reported no findings.",
+                    "",
+                ]
             )
-    else:
-        lines.append(ai_text[:MODEL_OUTPUT_LIMIT])
 
     lines.extend(
         [
